@@ -32,6 +32,7 @@ interface SlotRenderOptions {
   openFolder: (folderId: string) => void;
   shortcutAlignment?: 'center' | 'start';
   clockAlignment?: 'center' | 'start' | 'end';
+  tileVariant: 'row' | 'icon';
   pendingHomeItem: string | null;
   /** 书签区域由集成方注入；未注入时该区域不可用，不渲染。 */
   bookmarks?: ReactNode;
@@ -43,13 +44,13 @@ function renderSlot(slot: SlotId, editing: boolean, options: SlotRenderOptions):
       return <Clock alignment={options.clockAlignment} />;
     case 'search':
       return (
-        <div className={`w-full ${SEARCH_WIDTH_CLASSES[options.searchWidth]}`}>
+        <div className={cn('w-full', SEARCH_WIDTH_CLASSES[options.searchWidth], options.clockAlignment === 'center' && 'mx-auto')}>
           <SearchField inputRef={options.searchInputRef} openFolder={options.openFolder} />
         </div>
       );
     case 'shortcuts':
-      return <ShortcutsRegion editing={editing} alignment={options.shortcutAlignment} onOpenFolder={options.openFolder}
-        pendingHomeItem={options.pendingHomeItem} />;
+      return <ShortcutsRegion editing={editing} alignment={options.shortcutAlignment} tileVariant={options.tileVariant}
+        onOpenFolder={options.openFolder} pendingHomeItem={options.pendingHomeItem} />;
     case 'bookmarks':
       // 书签内容严格只读，由集成方提供节点；本渲染器不读取任何书签数据。
       return options.bookmarks ?? null;
@@ -110,9 +111,14 @@ function RegionRow({ slot, editing, children }: {
 function HomeLayoutView(input: HomeLayoutRenderInput) {
   const { updateLayout } = useData();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: DRAG_DISTANCE } }));
+  const style = input.layout.style;
+  const isCentered = style === 'centered' || style === 'top-search';
+  const tileVariant: 'row' | 'icon' = isCentered ? 'icon' : 'row';
   const options: SlotRenderOptions = {
     searchInputRef: input.searchInputRef, searchWidth: input.searchWidth, openFolder: input.openFolder,
-    shortcutAlignment: 'start', clockAlignment: 'start',
+    shortcutAlignment: isCentered ? 'center' : 'start',
+    clockAlignment: isCentered ? 'center' : 'start',
+    tileVariant,
     pendingHomeItem: input.pendingHomeItem, bookmarks: input.bookmarks,
   };
   // 持久化顺序驱动渲染；未注入内容的书签区域既不算可见，也不占位置。
@@ -125,18 +131,50 @@ function HomeLayoutView(input: HomeLayoutRenderInput) {
     if (from < 0 || to < 0) return;
     void updateLayout({ order: arrayMove([...order], from, to) }).catch(notifyError);
   };
+  const spacing = REGION_SPACING_CLASSES[input.layout.regionSpacing];
+  const widthClass = style === 'split'
+    ? 'max-w-6xl'
+    : PAGE_WIDTH_CLASSES[input.layout.pageWidth];
+  const containerClass = cn(
+    'motion-home-enter flex w-full flex-col',
+    style === 'left-stack' && 'home-layout-left items-start',
+    isCentered && 'items-center',
+    style === 'split' && 'items-start',
+    spacing,
+    widthClass,
+  );
+  const renderStaticRegion = (slot: SlotId) => (
+    <div key={slot} data-layout-region={slot} className="relative w-full">
+      {renderSlot(slot, false, options)}
+    </div>
+  );
+  const splitRailSlots = visible.filter((slot) => slot === 'clock' || slot === 'search');
+  const splitStageSlots = visible.filter((slot) => slot !== 'clock' && slot !== 'search');
   return (
-    <div data-layout-container className={`home-layout-left motion-home-enter flex w-full flex-col items-start ${REGION_SPACING_CLASSES[input.layout.regionSpacing]} ${PAGE_WIDTH_CLASSES[input.layout.pageWidth]}`}>
+    <div data-layout-container className={containerClass}>
       {input.messages}
       <AllHiddenMessage visible={visible} restoreContent={input.restoreContent} />
-      <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]}
-        onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: '拖动区域排序。' } }}>
-        <SortableContext items={visible} strategy={verticalListSortingStrategy}>
-          {visible.map((slot) => <RegionRow key={slot} slot={slot} editing={input.editing}>
-            {renderSlot(slot, input.editing, options)}
-          </RegionRow>)}
-        </SortableContext>
-      </DndContext>
+      {input.editing ? (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]}
+          onDragEnd={onDragEnd} accessibility={{ screenReaderInstructions: { draggable: '拖动区域排序。' } }}>
+          <SortableContext items={visible} strategy={verticalListSortingStrategy}>
+            {visible.map((slot) => <RegionRow key={slot} slot={slot} editing={input.editing}>
+              {renderSlot(slot, input.editing, options)}
+            </RegionRow>)}
+          </SortableContext>
+        </DndContext>
+      ) : style === 'split' && splitRailSlots.length > 0 && splitStageSlots.length > 0 ? (
+        <div className="home-layout-split-grid">
+          <div className={cn('home-layout-split-rail flex min-w-0 flex-col', spacing)}>
+            {splitRailSlots.map(renderStaticRegion)}
+          </div>
+          <div className={cn('flex min-w-0 flex-col', spacing)}>
+            {splitStageSlots.map(renderStaticRegion)}
+          </div>
+        </div>
+      ) : (
+        visible.map(renderStaticRegion)
+      )}
     </div>
   );
 }

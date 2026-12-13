@@ -10,6 +10,7 @@ import { migrateSearchCustomization } from '@/storage/search-customization-migra
 import { migrateSearchEngineOverrides } from '@/storage/search-engine-override-migration';
 import { migrateHome } from '@/storage/home-migration';
 import { migrateFolderTree } from '@/storage/folder-tree-migration';
+import { migrateSurfaceStyle } from '@/storage/surface-style-migration';
 
 /** 设置只保存一行，id 固定；结构随版本升级迁移。 */
 export type SettingsRow = AppSettings & { id: 'app' };
@@ -47,6 +48,7 @@ function registerSchemaVersions(database: OrinuiDatabase): void {
   database.version(13).stores({ ...SCHEMA_STORES_WITH_SYNC, folders: 'id, order' }).upgrade(migrateSearchEngineOverrides);
   database.version(14).stores({ ...SCHEMA_STORES_WITH_SYNC, folders: 'id, order' }).upgrade(migrateHome);
   database.version(15).stores(SCHEMA_STORES_WITH_SYNC).upgrade(migrateFolderTree);
+  database.version(16).stores(SCHEMA_STORES_WITH_SYNC).upgrade(migrateSurfaceStyle);
 }
 
 

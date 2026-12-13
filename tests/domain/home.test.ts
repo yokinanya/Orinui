@@ -52,4 +52,24 @@ describe('home field synchronization', () => {
     const edited = change({ ...home, widgets: home.widgets.map((widget) => widget.id === 'note' ? { ...widget, text: 'new' } : widget) }, 'a');
     expect(materializeHome(mergeSyncHome([deleted, edited])).widgets.map(({ id }) => id)).toEqual(['todo']);
   });
+  it('validates and syncs countdown, pomodoro, and calendar widgets', () => {
+    const next: HomeData = {
+      placements: [placement('widget:cd', 0, 2), placement('widget:pm', 0, 2, 1), placement('widget:cal', 2, 3)],
+      widgets: [
+        { id: 'cal', kind: 'calendar', text: '', items: [], calendar: { weekStartsOn: 1 } },
+        { id: 'cd', kind: 'countdown', text: '', items: [], countdown: { title: '发布日', targetDate: '2027-01-01' } },
+        { id: 'pm', kind: 'pomodoro', text: '', items: [], pomodoro: { focusMinutes: 25, breakMinutes: 5 } },
+      ],
+    };
+    const synced = materializeHome(seedHome(next, 'a'));
+    expect(synced.widgets).toEqual(next.widgets);
+    expect(() => validateHome({
+      placements: [],
+      widgets: [{ id: 'bad', kind: 'countdown', text: '', items: [], countdown: { title: 'x', targetDate: '2026-02-30' } }],
+    })).toThrow();
+    expect(() => validateHome({
+      placements: [],
+      widgets: [{ id: 'bad', kind: 'pomodoro', text: '', items: [], pomodoro: { focusMinutes: 0, breakMinutes: 5 } }],
+    })).toThrow();
+  });
 });

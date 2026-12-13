@@ -36,12 +36,12 @@ export function Clock({ alignment = 'center' }: { readonly alignment?: 'center' 
     clock.showWeekday ? formatWeekday(now, clock.weekdayFormat) : '',
   ].filter(Boolean);
   return (
-    <div data-clock-size={clock.size} className={`min-w-0 max-w-full flex flex-col gap-1 ${alignment === 'start' ? 'items-start' : alignment === 'end' ? 'items-end' : 'items-center'}`}>
+    <div data-clock-size={clock.size} className={`min-w-0 max-w-full flex flex-col gap-1.5 ${alignment === 'start' ? 'items-start' : alignment === 'end' ? 'items-end' : 'items-center'}`}>
       <time dateTime={now.toISOString()}
-        className={`home-readable-ink ${CLOCK_SIZE_CLASSES[clock.size]} font-light tracking-tight text-glass-foreground tabular-nums`}>
+        className={`home-readable-ink ${CLOCK_SIZE_CLASSES[clock.size]} leading-none font-light tracking-[-0.03em] text-glass-foreground tabular-nums`}>
         {formatClockTime(now, clock.format, clock.showSeconds)}
       </time>
-      {dateParts.length > 0 && <p className="home-readable-chip home-readable-muted text-sm text-glass-foreground-muted md:text-base">
+      {dateParts.length > 0 && <p className="home-readable-chip home-readable-muted text-sm font-normal tracking-wide text-glass-foreground-muted md:text-[15px]">
         {dateParts.join(' · ')}
       </p>}
     </div>

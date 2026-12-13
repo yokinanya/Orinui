@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   backgroundSeed,
   createDefaultAppearance,
+  gradientColorAt,
   resolveSeed,
+  SURFACE_STYLES,
   validateAppearance,
   type AppearanceSettings,
 } from '@/domain/appearance';
@@ -116,6 +118,20 @@ describe('resolveSeed', () => {
       '#445566',
     );
     expect(result).toBe('#445566');
+  });
+
+  it('校验表面材质并拒绝未知材质', () => {
+    for (const surfaceStyle of SURFACE_STYLES) {
+      expect(validateAppearance(appearance({ surfaceStyle })).surfaceStyle).toBe(surfaceStyle);
+    }
+    expect(() => validateAppearance({ ...appearance(), surfaceStyle: 'neon' })).toThrowError(/材质风格/);
+  });
+
+  it('按渐变方向与视口锚点计算强反差渐变局部颜色', () => {
+    const darkLeft = gradientColorAt({ kind: 'gradient', from: '#000000', to: '#ffffff', angle: 90 }, { x: 0.16, y: 0.12 });
+    const lightLeft = gradientColorAt({ kind: 'gradient', from: '#ffffff', to: '#000000', angle: 90 }, { x: 0.16, y: 0.12 });
+    expect(Number.parseInt(darkLeft.slice(1, 3), 16)).toBeLessThan(60);
+    expect(Number.parseInt(lightLeft.slice(1, 3), 16)).toBeGreaterThan(200);
   });
 
   it('默认背景没有取色来源，返回 null 以保留中性主题', () => {

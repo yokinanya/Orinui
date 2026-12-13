@@ -9,6 +9,9 @@ export function homeFields(home: HomeData): Readonly<Record<string, unknown>> {
   const entries: [string, unknown][] = home.placements.map((item) => [key(['placement', item.id]), item]);
   for (const widget of home.widgets) {
     entries.push([key(['widget', widget.id, 'kind']), widget.kind], [key(['widget', widget.id, 'text']), widget.text]);
+    if (widget.countdown !== undefined) entries.push([key(['widget', widget.id, 'countdown']), widget.countdown]);
+    if (widget.pomodoro !== undefined) entries.push([key(['widget', widget.id, 'pomodoro']), widget.pomodoro]);
+    if (widget.calendar !== undefined) entries.push([key(['widget', widget.id, 'calendar']), widget.calendar]);
     for (const item of widget.items) {
       entries.push([key(['todo', widget.id, item.id, 'text']), item.text],
         [key(['todo', widget.id, item.id, 'completed']), item.completed], [key(['todo', widget.id, item.id, 'order']), item.order]);
@@ -67,7 +70,7 @@ export function validateSyncHome(value: unknown): SyncHome {
     if (!register || Object.keys(register).some((field) => !['value', 'clock', 'deviceId'].includes(field)) || !Object.hasOwn(register, 'value')) fail('主页同步寄存器格式不正确');
     if (!Number.isSafeInteger(register.clock) || register.clock < 0 || typeof register.deviceId !== 'string' || register.deviceId.trim() !== register.deviceId || !register.deviceId) fail('主页同步逻辑版本不正确');
     if (path[0] === 'placement' && path.length === 2) continue;
-    if (path[0] === 'widget' && path.length === 3 && ['kind', 'text'].includes(String(path[2]))) continue;
+    if (path[0] === 'widget' && path.length === 3 && ['kind', 'text', 'countdown', 'pomodoro', 'calendar'].includes(String(path[2]))) continue;
     if (path[0] === 'todo' && path.length === 4 && ['text', 'completed', 'order'].includes(String(path[3]))) continue;
     fail('未知主页同步字段');
   }

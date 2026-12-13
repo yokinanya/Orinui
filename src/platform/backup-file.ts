@@ -1,4 +1,9 @@
-import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipPassThrough, type UnzipFile } from 'fflate';
+import type { UnzipFile, Zip } from 'fflate';
+
+/** 按需加载 fflate，仅在导出/导入 ZIP 备份时加载压缩库。 */
+function loadFflate() {
+  return import('fflate');
+}
 import { fail } from '@/domain/errors';
 import { BACKUP_VERSION, parseBackup, type BackupAsset, type BackupDocument, type BackupPreview } from '@/domain/backup';
 import type { MediaAsset } from '@/domain/asset';
@@ -37,12 +42,12 @@ function createManifest(snapshot: BackupSnapshot, assets: readonly BackupAsset[]
     folders: snapshot.folders, shortcuts: snapshot.shortcuts, settings: snapshot.settings, assets }).document;
 }
 
-function zipOutput(): { readonly archive: Zip; readonly chunks: Uint8Array[]; readonly complete: Promise<void> } {
+function zipOutput(ZipCtor: typeof import('fflate').Zip): { readonly archive: Zip; readonly chunks: Uint8Array[]; readonly complete: Promise<void> } {
   const chunks: Uint8Array[] = [];
   let resolveComplete!: () => void;
   let rejectComplete!: (error: Error) => void;
   const complete = new Promise<void>((resolve, reject) => { resolveComplete = resolve; rejectComplete = reject; });
-  const archive = new Zip((error, chunk, final) => {
+  const archive = new ZipCtor((error, chunk, final) => {
     if (error) { rejectComplete(error); return; }
     chunks.push(chunk);
     if (final) resolveComplete();
@@ -59,8 +64,13 @@ function blobParts(chunks: readonly Uint8Array[]): BlobPart[] {
   return chunks.map(arrayBufferView);
 }
 
-async function addBlob(archive: Zip, path: string, blob: Blob): Promise<void> {
-  const entry = new ZipPassThrough(path);
+async function addBlob(
+  archive: Zip,
+  ZipPassThroughCtor: typeof import('fflate').ZipPassThrough,
+  path: string,
+  blob: Blob,
+): Promise<void> {
+  const entry = new ZipPassThroughCtor(path);
   archive.add(entry);
   const reader = blob.stream().getReader();
   try {
@@ -82,10 +92,11 @@ export async function serializeBackup(snapshot: BackupSnapshot): Promise<Blob> {
     metadata.push(toAssetMetadata(validated, await sha256(asset.blob)));
   }
   const document = createManifest(snapshot, metadata);
-  const output = zipOutput();
+  const { Zip: ZipCtor, ZipPassThrough: ZipPassThroughCtor } = await loadFflate();
+  const output = zipOutput(ZipCtor);
   try {
-    await addBlob(output.archive, MANIFEST_PATH, new Blob([JSON.stringify(document)], { type: 'application/json' }));
-    for (const asset of snapshot.assets) await addBlob(output.archive, `${ASSET_DIRECTORY}${asset.id}`, asset.blob);
+    await addBlob(output.archive, ZipPassThroughCtor, MANIFEST_PATH, new Blob([JSON.stringify(document)], { type: 'application/json' }));
+    for (const asset of snapshot.assets) await addBlob(output.archive, ZipPassThroughCtor, `${ASSET_DIRECTORY}${asset.id}`, asset.blob);
     output.archive.end();
     await output.complete;
     return new Blob(blobParts(output.chunks), { type: ZIP_MIME });
@@ -152,6 +163,7 @@ function decodeManifest(chunks: readonly Uint8Array[], size: number): string {
 }
 
 async function readZip(file: File): Promise<ZipReadState> {
+  const { Unzip, UnzipInflate, UnzipPassThrough } = await loadFflate();
   const state: ZipReadState = { entries: new Map(), seen: new Set(), checksums: new Map(), manifest: null, error: null };
   const unzip = new Unzip((entry) => onZipFile(entry, state));
   unzip.register(UnzipPassThrough);

@@ -17,11 +17,27 @@ export interface TodoItem {
   readonly completed: boolean;
   readonly order: number;
 }
+export interface CountdownConfig {
+  readonly title: string;
+  readonly targetDate: string;
+}
+export interface PomodoroConfig {
+  readonly focusMinutes: number;
+  readonly breakMinutes: number;
+}
+export interface CalendarConfig {
+  readonly weekStartsOn: 0 | 1;
+}
+export const WIDGET_KINDS = ['note', 'todo', 'countdown', 'pomodoro', 'calendar'] as const;
+export type WidgetKind = (typeof WIDGET_KINDS)[number];
 export interface HomeWidget {
   readonly id: string;
-  readonly kind: 'note' | 'todo';
+  readonly kind: WidgetKind;
   readonly text: string;
   readonly items: readonly TodoItem[];
+  readonly countdown?: CountdownConfig;
+  readonly pomodoro?: PomodoroConfig;
+  readonly calendar?: CalendarConfig;
 }
 export interface HomeData {
   readonly placements: readonly HomePlacement[];
@@ -60,16 +76,75 @@ export function validateTodo(value: unknown): TodoItem {
   if (typeof raw.completed !== 'boolean' || !validInteger(raw.order)) fail('待办状态或顺序不正确');
   return { id: id(raw.id), text: text(raw.text), completed: raw.completed, order: raw.order };
 }
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const COUNTDOWN_TITLE_MAX = 80;
+const POMODORO_FOCUS_RANGE = { min: 1, max: 120 } as const;
+const POMODORO_BREAK_RANGE = { min: 1, max: 60 } as const;
+
+function isValidIsoDate(value: string): boolean {
+  if (!ISO_DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year!, month! - 1, day!));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month! - 1 && date.getUTCDate() === day;
+}
+
+function validateCountdownConfig(value: unknown): CountdownConfig {
+  const raw = asRecord(value, '倒数日配置');
+  if (Object.keys(raw).some((key) => !['title', 'targetDate'].includes(key))) fail('未知倒数日字段');
+  const title = text(raw.title).trim();
+  if (title.length > COUNTDOWN_TITLE_MAX) fail(`倒数日标题不能超过 ${COUNTDOWN_TITLE_MAX} 个字符`);
+  if (typeof raw.targetDate !== 'string' || !isValidIsoDate(raw.targetDate)) fail('倒数日目标日期格式不正确');
+  return { title, targetDate: raw.targetDate };
+}
+
+function validatePomodoroConfig(value: unknown): PomodoroConfig {
+  const raw = asRecord(value, '番茄钟配置');
+  if (Object.keys(raw).some((key) => !['focusMinutes', 'breakMinutes'].includes(key))) fail('未知番茄钟字段');
+  const focus = raw.focusMinutes;
+  const rest = raw.breakMinutes;
+  if (typeof focus !== 'number' || !Number.isInteger(focus) || focus < POMODORO_FOCUS_RANGE.min || focus > POMODORO_FOCUS_RANGE.max) {
+    fail('专注时长需为 1 到 120 分钟之间的整数');
+  }
+  if (typeof rest !== 'number' || !Number.isInteger(rest) || rest < POMODORO_BREAK_RANGE.min || rest > POMODORO_BREAK_RANGE.max) {
+    fail('休息时长需为 1 到 60 分钟之间的整数');
+  }
+  return { focusMinutes: focus, breakMinutes: rest };
+}
+
+function validateCalendarConfig(value: unknown): CalendarConfig {
+  const raw = asRecord(value, '日历配置');
+  if (Object.keys(raw).some((key) => key !== 'weekStartsOn')) fail('未知日历字段');
+  if (raw.weekStartsOn !== 0 && raw.weekStartsOn !== 1) fail('周起始日设置不正确');
+  return { weekStartsOn: raw.weekStartsOn };
+}
+
 export function validateWidget(value: unknown): HomeWidget {
   const raw = asRecord(value, '小组件');
-  if (Object.keys(raw).some((key) => !['id', 'kind', 'text', 'items'].includes(key))) fail('未知小组件字段');
-  if (raw.kind !== 'note' && raw.kind !== 'todo') fail('不支持的小组件类型');
+  if (Object.keys(raw).some((key) => !['id', 'kind', 'text', 'items', 'countdown', 'pomodoro', 'calendar'].includes(key))) {
+    fail('未知小组件字段');
+  }
+  if (!(WIDGET_KINDS as readonly string[]).includes(String(raw.kind))) fail('不支持的小组件类型');
+  const kind = raw.kind as WidgetKind;
   if (!Array.isArray(raw.items)) fail('待办列表格式不正确');
   const items = raw.items.map(validateTodo);
   unique(items);
-  if (raw.kind === 'note' && items.length) fail('便签不能包含待办');
-  return { id: id(raw.id), kind: raw.kind, text: text(raw.text),
-    items: items.toSorted((a, b) => a.order - b.order || (a.id < b.id ? -1 : Number(a.id !== b.id))) };
+  if (kind !== 'todo' && items.length) fail('该小组件不能包含待办');
+  const sortedItems = items.toSorted((a, b) => a.order - b.order || (a.id < b.id ? -1 : Number(a.id !== b.id)));
+  const widgetText = text(raw.text);
+  if (kind === 'note' || kind === 'todo') {
+    if (raw.countdown !== undefined || raw.pomodoro !== undefined || raw.calendar !== undefined) fail('小组件配置与类型不匹配');
+    return { id: id(raw.id), kind, text: widgetText, items: sortedItems };
+  }
+  if (kind === 'countdown') {
+    if (raw.pomodoro !== undefined || raw.calendar !== undefined) fail('小组件配置与类型不匹配');
+    return { id: id(raw.id), kind, text: widgetText, items: sortedItems, countdown: validateCountdownConfig(raw.countdown) };
+  }
+  if (kind === 'pomodoro') {
+    if (raw.countdown !== undefined || raw.calendar !== undefined) fail('小组件配置与类型不匹配');
+    return { id: id(raw.id), kind, text: widgetText, items: sortedItems, pomodoro: validatePomodoroConfig(raw.pomodoro) };
+  }
+  if (raw.countdown !== undefined || raw.pomodoro !== undefined) fail('小组件配置与类型不匹配');
+  return { id: id(raw.id), kind, text: widgetText, items: sortedItems, calendar: validateCalendarConfig(raw.calendar) };
 }
 function unique(items: readonly { readonly id: string }[]): void {
   if (new Set(items.map((item) => item.id)).size !== items.length) fail('主页标识重复');

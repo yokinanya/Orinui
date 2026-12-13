@@ -1,0 +1,152 @@
+/*
+ * Orinui 统一表面材质令牌系统（4 种材质 × 浅色/深色 × 照片背景）。
+ *
+ * 根元素通过 data-surface-style="glass | frosted | minimal | elevated" 切换，
+ * 主页卡片、网站图标框、便签/待办小组件、搜索框、悬浮 Dock、设置面板与弹窗共用同一套令牌。
+ */
+
+:root,
+:root[data-surface-style='glass'] {
+  --surface-card: color-mix(in oklch, var(--glass) 84%, var(--card) 16%);
+  --surface-card-hover: color-mix(in oklch, var(--glass) 96%, var(--card) 18%);
+  --surface-control: color-mix(in oklch, var(--glass) 90%, transparent);
+  --surface-dock: color-mix(in oklch, var(--glass-strong) 82%, transparent);
+  --surface-panel: color-mix(in oklch, var(--popover) 90%, transparent);
+  --surface-border: color-mix(in oklch, var(--glass-border) 88%, var(--border) 28%);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.52);
+  --surface-shadow: 0 8px 28px -8px oklch(0.18 0.01 60 / 0.12), 0 1px 2px oklch(0.18 0.01 60 / 0.05);
+  --surface-blur: blur(20px) saturate(150%);
+}
+
+.dark,
+.dark[data-surface-style='glass'] {
+  --surface-card: color-mix(in oklch, var(--glass) 82%, var(--card) 18%);
+  --surface-card-hover: color-mix(in oklch, var(--glass) 96%, var(--accent) 22%);
+  --surface-control: color-mix(in oklch, var(--glass) 88%, transparent);
+  --surface-dock: color-mix(in oklch, var(--glass-strong) 80%, transparent);
+  --surface-panel: color-mix(in oklch, var(--popover) 90%, transparent);
+  --surface-border: oklch(1 0 0 / 0.13);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.12);
+  --surface-shadow: 0 12px 32px -10px oklch(0 0 0 / 0.45), 0 1px 2px oklch(0 0 0 / 0.25);
+  --surface-blur: blur(22px) saturate(145%);
+}
+
+/* 温润雾面：更高不透明度、柔雾模糊与低反差边界，在复杂照片上阅读最稳。 */
+:root[data-surface-style='frosted'] {
+  --surface-card: color-mix(in oklch, var(--card) 84%, transparent);
+  --surface-card-hover: color-mix(in oklch, var(--card) 94%, transparent);
+  --surface-control: color-mix(in oklch, var(--card) 86%, transparent);
+  --surface-dock: color-mix(in oklch, var(--card) 90%, transparent);
+  --surface-panel: color-mix(in oklch, var(--popover) 96%, transparent);
+  --surface-border: color-mix(in oklch, var(--border) 72%, transparent);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.65);
+  --surface-shadow: 0 10px 26px -10px oklch(0.2 0.01 60 / 0.1), 0 1px 3px oklch(0.2 0.01 60 / 0.04);
+  --surface-blur: blur(28px) saturate(118%);
+}
+
+.dark[data-surface-style='frosted'] {
+  --surface-card: color-mix(in oklch, var(--card) 84%, transparent);
+  --surface-card-hover: color-mix(in oklch, var(--card) 92%, var(--accent) 10%);
+  --surface-control: color-mix(in oklch, var(--card) 86%, transparent);
+  --surface-dock: color-mix(in oklch, var(--card) 90%, transparent);
+  --surface-panel: color-mix(in oklch, var(--popover) 96%, transparent);
+  --surface-border: oklch(1 0 0 / 0.1);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --surface-shadow: 0 14px 32px -12px oklch(0 0 0 / 0.5), 0 1px 3px oklch(0 0 0 / 0.22);
+  --surface-blur: blur(28px) saturate(115%);
+}
+
+/* 极简发丝框：极低填充、1px 精密边框、去冗余阴影，偏瑞士/Linear 编辑排版感。 */
+:root[data-surface-style='minimal'] {
+  --surface-card: color-mix(in oklch, var(--background) 28%, transparent);
+  --surface-card-hover: color-mix(in oklch, var(--foreground) 6%, transparent);
+  --surface-control: color-mix(in oklch, var(--background) 36%, transparent);
+  --surface-dock: color-mix(in oklch, var(--background) 64%, transparent);
+  --surface-panel: color-mix(in oklch, var(--background) 97%, transparent);
+  --surface-border: color-mix(in oklch, var(--foreground) 15%, transparent);
+  --surface-rim: inset 0 0 0 0 transparent;
+  --surface-shadow: 0 1px 2px oklch(0.18 0.01 60 / 0.04);
+  --surface-blur: blur(8px);
+}
+
+.dark[data-surface-style='minimal'] {
+  --surface-card: color-mix(in oklch, var(--background) 30%, transparent);
+  --surface-card-hover: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --surface-control: color-mix(in oklch, var(--background) 38%, transparent);
+  --surface-dock: color-mix(in oklch, var(--background) 68%, transparent);
+  --surface-panel: color-mix(in oklch, var(--background) 97%, transparent);
+  --surface-border: oklch(1 0 0 / 0.16);
+  --surface-rim: inset 0 0 0 0 transparent;
+  --surface-shadow: 0 1px 2px oklch(0 0 0 / 0.25);
+  --surface-blur: blur(8px);
+}
+
+/* 柔和实体卡：高可读实体表面 + 分层柔阴影 + 轻动态色点缀。 */
+:root[data-surface-style='elevated'] {
+  --surface-card: color-mix(in oklch, var(--card) 96%, var(--primary) 4%);
+  --surface-card-hover: color-mix(in oklch, var(--card) 92%, var(--primary) 8%);
+  --surface-control: color-mix(in oklch, var(--card) 96%, var(--primary) 3%);
+  --surface-dock: var(--card);
+  --surface-panel: var(--popover);
+  --surface-border: color-mix(in oklch, var(--border) 82%, var(--primary) 18%);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.72);
+  --surface-shadow: 0 12px 30px -10px oklch(0.2 0.02 60 / 0.14), 0 2px 6px -1px oklch(0.2 0.01 60 / 0.06);
+  --surface-blur: none;
+}
+
+.dark[data-surface-style='elevated'] {
+  --surface-card: color-mix(in oklch, var(--card) 95%, var(--primary) 5%);
+  --surface-card-hover: color-mix(in oklch, var(--card) 90%, var(--primary) 10%);
+  --surface-control: color-mix(in oklch, var(--card) 94%, var(--primary) 6%);
+  --surface-dock: color-mix(in oklch, var(--card) 96%, var(--primary) 4%);
+  --surface-panel: var(--popover);
+  --surface-border: color-mix(in oklch, var(--border) 80%, var(--primary) 20%);
+  --surface-rim: inset 0 1px 0 oklch(1 0 0 / 0.09);
+  --surface-shadow: 0 16px 36px -12px oklch(0 0 0 / 0.56), 0 2px 6px oklch(0 0 0 / 0.3);
+  --surface-blur: none;
+}
+
+/* 统一表面类：主页小组件、图标框、悬浮 Dock、设置面板共同消费。 */
+.orin-surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-rim), var(--surface-shadow);
+  backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: var(--surface-blur);
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.orin-surface-control {
+  background-color: var(--surface-control);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-rim), 0 2px 8px -2px oklch(0 0 0 / 0.08);
+  backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: var(--surface-blur);
+}
+
+.orin-surface-dock {
+  background-color: var(--surface-dock);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-rim), var(--surface-shadow);
+  backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: var(--surface-blur);
+}
+
+.orin-surface-panel {
+  background-color: var(--surface-panel);
+  border-color: var(--surface-border);
+  box-shadow: var(--surface-rim), 0 24px 64px -16px oklch(0 0 0 / 0.28);
+  backdrop-filter: var(--surface-blur);
+  -webkit-backdrop-filter: var(--surface-blur);
+}
+
+/* 照片背景且选择极简发丝框时，为小组件与悬浮 Dock 保留最低限度的可读背景磨砂。 */
+[data-home-photo][data-surface-style='minimal'] .orin-surface-card,
+[data-home-photo][data-surface-style='minimal'] .orin-surface-dock {
+  background-color: var(--home-readable-surface);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+}

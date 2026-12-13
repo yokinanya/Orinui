@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './surfaces.css';
 @import './home-readability.css';
 @import './settings-panel.css';
 @import './home-layout.css';

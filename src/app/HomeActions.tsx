@@ -99,16 +99,17 @@ export function HomeActions({ editing, canEdit, canAddContent, onEditingChange, 
     onOpenFolder(null);
   };
   const editButton = (
-    <Button type="button" variant="ghost" size="icon"
+    <Button type="button" variant={editing ? 'default' : 'ghost'} size="icon"
       aria-label={editing ? '完成编辑' : '整理主页'} aria-pressed={editing}
-      onClick={() => onEditingChange(!editing)} className="home-readable-control home-readable-focus rounded-full">
+      onClick={() => onEditingChange(!editing)}
+      className={editing ? 'home-readable-focus rounded-full shadow-sm' : 'home-readable-control home-readable-focus rounded-full'}>
       {editing ? <CheckIcon /> : <PencilIcon />}
     </Button>
   );
 
   return (
     <>
-      <div className="fixed right-4 bottom-4 z-40 flex flex-col items-center gap-2 md:right-6 md:bottom-6" data-home-actions>
+      <div className="orin-surface-dock fixed right-4 bottom-4 z-40 flex flex-col items-center gap-1 rounded-full p-1.5 md:right-6 md:bottom-6" data-home-actions>
         <MotionPlaybackButton compact />
         {canAddContent && <HomeAddMenu onWebsite={() => setAddingWebsite(true)} onFolder={() => setCreating(true)} onWidget={onAddWidget} />}
         {canEdit && (

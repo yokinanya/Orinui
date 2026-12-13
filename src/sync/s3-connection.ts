@@ -2,7 +2,12 @@ import type { S3Configuration, S3Credentials } from '@/domain/s3-configuration';
 import { S3_CONFIGURATION_VERSION, parseS3Credentials } from '@/domain/s3-configuration';
 import { mergeSyncSnapshots } from '@/domain/sync';
 import { decodeSyncSnapshot, encodeSyncSnapshot, openSyncImage } from '@/platform/sync-codec';
-import { createS3Remote, checkS3Bucket, type S3Remote } from '@/platform/s3-store';
+import type { S3Remote } from '@/platform/s3-store';
+
+/** 按需加载 S3 SDK，避免新标签页首屏打包 @aws-sdk/client-s3。 */
+function loadS3Store() {
+  return import('@/platform/s3-store');
+}
 import type { SyncCrypto } from '@/platform/sync-crypto-types';
 import { checkS3Permission, requestS3Permission, type S3ConfigurationStore } from '@/platform/s3-settings';
 import { validateStoredMediaAsset } from '@/platform/media';
@@ -66,6 +71,7 @@ async function verifyDescriptor(deps: S3ConnectionDependencies, remote: S3Remote
 
 async function createConnectionPlan(deps: S3ConnectionDependencies, credentials: S3Credentials,
   recoveryKey: string | undefined): Promise<PreparedS3Connection> {
+  const { createS3Remote, checkS3Bucket } = await loadS3Store();
   const remote = createS3Remote(credentials);
   try {
     await checkS3Bucket(credentials);
@@ -138,6 +144,7 @@ async function synchronizeConnected(deps: S3ConnectionDependencies, reportProgre
   if (!local || local.vaultId !== configuration.vaultId || local.deviceId !== configuration.deviceId) {
     throw new Error('本机 S3 连接身份不一致，请断开后重新连接');
   }
+  const { createS3Remote } = await loadS3Store();
   const remote = createS3Remote(configuration.credentials);
   try {
     await verifyDescriptor(deps, remote, { vaultId: configuration.vaultId,
@@ -154,6 +161,7 @@ async function previewConnected(deps: S3ConnectionDependencies, reportProgress?:
   if (!local || local.vaultId !== configuration.vaultId || local.deviceId !== configuration.deviceId) {
     throw new Error('本机 S3 连接身份不一致，请断开后重新连接');
   }
+  const { createS3Remote } = await loadS3Store();
   const remote = createS3Remote(configuration.credentials);
   try {
     await verifyDescriptor(deps, remote, { vaultId: configuration.vaultId, key: await localKey(deps, configuration.vaultId) });
@@ -172,7 +180,8 @@ async function deleteConnectedVault(deps: S3ConnectionDependencies): Promise<voi
       || local.vaultId !== expected.vaultId || local.deviceId !== expected.deviceId) {
       throw new Error('本机 S3 连接身份已变化，拒绝删除远端同步库');
     }
-    const remote = createS3Remote(configuration.credentials);
+    const { createS3Remote } = await loadS3Store();
+  const remote = createS3Remote(configuration.credentials);
     try {
       const key = await localKey(deps, local.vaultId);
       await verifyDescriptor(deps, remote, { vaultId: configuration.vaultId, key });
@@ -250,6 +259,7 @@ async function resetS3Connection(deps: S3ConnectionDependencies, state: S3Servic
 }
 
 async function deleteCheckedRemote(target: S3ResetTarget): Promise<void> {
+  const { createS3Remote } = await loadS3Store();
   const remote = createS3Remote(target.configuration.credentials);
   try {
     const descriptor = await remote.readVault();

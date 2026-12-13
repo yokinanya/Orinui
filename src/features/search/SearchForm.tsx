@@ -47,7 +47,7 @@ export function SearchForm(input: SearchFormProps) {
   const active = input.suggestions[input.activeIndex];
   return <form ref={input.root} role="search" className="relative z-40 w-full" onSubmit={(event) => submitSearch(event, input)}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) input.onDismiss(); }}>
-    <InputGroup className="home-readable-surface h-12 backdrop-blur-md" style={searchStyle(input.customization)}>
+    <InputGroup className="orin-surface-control home-readable-surface h-12 transition-shadow duration-180" style={searchStyle(input.customization)}>
       <InputGroupInput ref={input.inputRef} value={input.query} onFocus={input.onFocus}
         onKeyDown={(event) => handleSearchKeyboard({ event, query: input.query, showing: input.showing,
           activeIndex: input.activeIndex, itemIds: input.suggestions.map(({ id }) => id), composing: input.composing,

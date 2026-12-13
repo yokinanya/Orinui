@@ -5,7 +5,7 @@ import { EMPTY_HOME, reconcileHome, assertHomeDisjoint } from '@/domain/home';
 import { resolveEngine, validateEngineTemplate, type SearchEngine } from '@/domain/search-engines';
 import { normalizeEngineName } from '@/domain/text';
 import type { AppSettings } from '@/domain/settings';
-import { CURRENT_BACKUP_VERSION, LEGACY_BACKUP_VERSION, PREVIOUS_BACKUP_VERSION, type SupportedBackupVersion } from '@/domain/backup-settings';
+import { CURRENT_BACKUP_VERSION, LEGACY_BACKUP_VERSION, LEGACY_SURFACE_BACKUP_VERSION, PREVIOUS_BACKUP_VERSION, type SupportedBackupVersion } from '@/domain/backup-settings';
 import type { MediaAsset, MediaAssetMotion } from '@/domain/asset';
 import type { Folder } from '@/domain/folder';
 import type { Shortcut } from '@/domain/shortcut';
@@ -63,7 +63,8 @@ function exactManifest(raw: Record<string, unknown>): void {
 }
 
 function supportedVersion(value: unknown): value is SupportedBackupVersion {
-  return value === CURRENT_BACKUP_VERSION || value === LEGACY_FLAT_FOLDER_BACKUP_VERSION
+  return value === CURRENT_BACKUP_VERSION || value === LEGACY_SURFACE_BACKUP_VERSION
+    || value === LEGACY_FLAT_FOLDER_BACKUP_VERSION
     || value === LEGACY_HOME_BACKUP_VERSION || value === PREVIOUS_BACKUP_VERSION || value === LEGACY_BACKUP_VERSION;
 }
 

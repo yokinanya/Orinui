@@ -7,6 +7,7 @@ import { SettingsSection } from '@/features/settings/SettingsSection';
 import type { OpenTarget } from '@/domain/settings';
 import { ClockSettingsPanel } from '@/features/settings/ClockSettingsPanel';
 import { LayoutSlotList } from '@/features/settings/LayoutSlotList';
+import { LayoutStylePanel } from '@/features/settings/LayoutStylePanel';
 import { SettingsChoiceField, type ChoiceOption } from '@/features/settings/SettingsChoiceField';
 import { notifyError } from '@/lib/notify';
 
@@ -65,6 +66,7 @@ export function LayoutPanel() {
   return (
     <div className="settings-columns settings-layout-columns grid items-start gap-4 pb-2">
       <div className="flex min-w-0 flex-col gap-4">
+        <LayoutSection id="layout-style-heading" title="主页布局"><LayoutStylePanel /></LayoutSection>
         <PageSettings />
         <Button type="button" variant="outline" size="sm" className="self-start"
           onClick={() => void resetLayout().catch(notifyError)}>

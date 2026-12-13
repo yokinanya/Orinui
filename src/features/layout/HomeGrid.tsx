@@ -25,6 +25,7 @@ const DRAG_TRAY_CLASS = 'pb-4';
 
 interface HomeGridProps {
   readonly editing: boolean;
+  readonly tileVariant?: 'row' | 'icon';
   readonly onAdd: () => void;
   readonly onEdit: (shortcut: Shortcut) => void;
   readonly onOpenFolder: (id: string) => void;
@@ -56,25 +57,30 @@ export function HomeGrid(props: HomeGridProps) {
     if (!placement || !target) return;
     void moveItem({ ...placement, row: target.row, column: target.column }).catch(notifyError);
   };
+  const gridBody = (
+    <div className="home-grid relative grid gap-x-6 [overflow-anchor:none]" data-home-grid style={{ gridTemplateColumns: `repeat(${HOME_COLUMNS}, minmax(0, 1fr))`, gridAutoRows: HOME_ROW_HEIGHT }}>
+      {props.editing && Array.from({ length: rows * HOME_COLUMNS }, (_, index) => <GridCell key={index} row={Math.floor(index / HOME_COLUMNS)}
+        column={index % HOME_COLUMNS} selected={keyboard.target?.row === Math.floor(index / HOME_COLUMNS) && keyboard.target.column === index % HOME_COLUMNS} />)}
+      {home.placements.map((placement) => <GridItem key={placement.id} placement={placement} editing={props.editing} reveal={props.pendingHomeItem === placement.id}
+                onKeyDown={(event) => keyboard.handle(event, placement)}
+                resize={(height) => {
+          const id = widgetId(placement.id);
+          if (!id) return;
+          const reason = folderPlacementConflict({ ...placement, height }, home.placements);
+          if (reason !== null) { notifyError(new Error(reason)); return; }
+          void updateWidgetHeight(id, height).catch(notifyError);
+        }}>
+        <HomeItem id={placement.id} props={props} widgets={home.widgets} />
+      </GridItem>)}
+    </div>
+  );
   return <div data-shortcut-frame className="w-full">
     {!props.editing && home.placements.length === 0 && <Button variant="secondary" data-home-empty onClick={props.onAdd}>添加第一个网站</Button>}
-    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={drop}>
-      <div className="home-grid relative grid gap-x-6 [overflow-anchor:none]" data-home-grid style={{ gridTemplateColumns: `repeat(${HOME_COLUMNS}, minmax(0, 1fr))`, gridAutoRows: HOME_ROW_HEIGHT }}>
-        {props.editing && Array.from({ length: rows * HOME_COLUMNS }, (_, index) => <GridCell key={index} row={Math.floor(index / HOME_COLUMNS)}
-          column={index % HOME_COLUMNS} selected={keyboard.target?.row === Math.floor(index / HOME_COLUMNS) && keyboard.target.column === index % HOME_COLUMNS} />)}
-        {home.placements.map((placement) => <GridItem key={placement.id} placement={placement} editing={props.editing} reveal={props.pendingHomeItem === placement.id}
-                  onKeyDown={(event) => keyboard.handle(event, placement)}
-                  resize={(height) => {
-            const id = widgetId(placement.id);
-            if (!id) return;
-            const reason = folderPlacementConflict({ ...placement, height }, home.placements);
-            if (reason !== null) { notifyError(new Error(reason)); return; }
-            void updateWidgetHeight(id, height).catch(notifyError);
-          }}>
-          <HomeItem id={placement.id} props={props} widgets={home.widgets} />
-        </GridItem>)}
-      </div>
-    </DndContext>
+    {props.editing ? (
+      <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={drop}>
+        {gridBody}
+      </DndContext>
+    ) : gridBody}
     <p className="sr-only" role="status">{keyboard.message}</p>
   </div>;
 }
@@ -82,13 +88,14 @@ function HomeItem({ id, props, widgets }: { readonly id: string; readonly props:
   const { folders, shortcuts, settings } = useData();
   const widget = widgets.find((item) => homeKey('widget', item.id) === id);
   if (widget) return <Widget widget={widget} editing={props.editing} />;
+  const tileVariant = props.tileVariant ?? 'row';
   const folder = folders.find((item) => item.parentId === null && homeKey('folder', item.id) === id);
   if (folder) return <FolderContextMenu folder={folder} onOpen={props.onOpenFolder} onRename={props.onRenameFolder} onDelete={props.onDeleteFolder}>
-    <FolderTile folderId={folder.id} name={folder.name} editing={props.editing} onClick={() => props.onOpenFolder(folder.id)} /></FolderContextMenu>;
+    <FolderTile folderId={folder.id} name={folder.name} editing={props.editing} variant={tileVariant} onClick={() => props.onOpenFolder(folder.id)} /></FolderContextMenu>;
   const shortcut = shortcuts.find((item) => homeKey('shortcut', item.id) === id);
   if (!shortcut) return null;
   return <ShortcutContextMenu shortcut={shortcut} onEdit={props.onEdit} containerShortcuts={shortcuts} onChanged={() => undefined}>
-    <div className="relative"><ShortcutTile shortcut={shortcut} editing={props.editing} showName openTarget={settings.shortcuts.openTarget} />
+    <div className="relative"><ShortcutTile shortcut={shortcut} editing={props.editing} variant={tileVariant} showName openTarget={settings.shortcuts.openTarget} />
       {props.editing && <ShortcutActionsButton shortcut={shortcut} onEdit={props.onEdit} containerShortcuts={shortcuts} onChanged={() => undefined}
         className="absolute top-0 right-0" />}</div>
   </ShortcutContextMenu>;
@@ -97,7 +104,7 @@ function HomeItem({ id, props, widgets }: { readonly id: string; readonly props:
 function GridCell({ row, column, selected }: { readonly row: number; readonly column: number; readonly selected: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: `cell:${row}:${column}`, data: { row, column } });
   return <div ref={setNodeRef} aria-hidden="true" data-home-cell={`${row}:${column}`}
-    className={cn('rounded-xl border border-dashed border-border', selected && 'ring-2 ring-ring')}
+    className={cn('rounded-2xl border border-dashed border-border/75 bg-glass/15', selected && 'ring-2 ring-ring')}
     data-over={isOver} style={{ gridRow: row + 1, gridColumn: column + 1, zIndex: 0 }} />;
 }
 interface GridItemProps {

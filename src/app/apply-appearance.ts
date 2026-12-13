@@ -1,4 +1,5 @@
-import { backgroundSeed, resolveSeed, type AppearanceSettings } from '@/domain/appearance';
+import { backgroundSeed, gradientColorAt, resolveSeed, type AppearanceSettings } from '@/domain/appearance';
+import type { HomeLayoutStyle } from '@/domain/layout';
 import { requiresHomeReadabilitySurface, wallpaperStyle } from '@/features/appearance/background-style';
 import {
   colorTokensFromSeed,
@@ -6,6 +7,13 @@ import {
   HOME_READABILITY_TOKEN_NAMES,
   homeReadabilityTokens,
 } from '@/features/appearance/color-tokens';
+
+const CLOCK_GRADIENT_ANCHORS: Record<HomeLayoutStyle, { readonly x: number; readonly y: number }> = {
+  'left-stack': { x: 0.16, y: 0.12 },
+  centered: { x: 0.5, y: 0.14 },
+  'top-search': { x: 0.5, y: 0.08 },
+  split: { x: 0.2, y: 0.14 },
+};
 
 export function isDarkActive(theme: AppearanceSettings['theme'], systemPrefersDark: boolean): boolean {
   if (theme === 'dark') return true;
@@ -22,6 +30,8 @@ export interface ApplyAppearanceInput {
   photoColor?: string | null;
   /** 照片背景的对象地址 */
   photoUrl?: string | null;
+  /** 当前主页布局样式，用于强反差渐变在时钟区域采样实际底色 */
+  layoutStyle?: HomeLayoutStyle;
 }
 
 /**
@@ -36,11 +46,13 @@ export function applyAppearance({
   photoSeed = null,
   photoColor = null,
   photoUrl = null,
+  layoutStyle = 'left-stack',
 }: ApplyAppearanceInput): void {
   const root = document.documentElement;
   const isDark = isDarkActive(appearance.theme, systemPrefersDark);
 
   root.classList.toggle('dark', isDark);
+  root.setAttribute('data-surface-style', appearance.surfaceStyle);
 
   const wallpaper = wallpaperStyle({
     background: appearance.background,
@@ -51,7 +63,7 @@ export function applyAppearance({
   root.style.setProperty('--wallpaper-color', wallpaper.wallpaperColor);
   root.style.setProperty('--wallpaper-mask', wallpaper.wallpaperMask);
   root.toggleAttribute('data-home-photo', appearance.background.kind === 'photo' || appearance.background.kind === 'motion');
-  applyHomeReadability({ root, appearance, isDark, photoColor });
+  applyHomeReadability({ root, appearance, isDark, photoColor, layoutStyle });
 
   const seed = appearance.dynamicColor.enabled ? resolveSeed(appearance, photoSeed) : null;
 
@@ -74,9 +86,10 @@ interface HomeReadabilityInput {
   readonly appearance: AppearanceSettings;
   readonly isDark: boolean;
   readonly photoColor: string | null;
+  readonly layoutStyle: HomeLayoutStyle;
 }
 
-function applyHomeReadability({ root, appearance, isDark, photoColor }: HomeReadabilityInput): void {
+function applyHomeReadability({ root, appearance, isDark, photoColor, layoutStyle }: HomeReadabilityInput): void {
   if (!requiresHomeReadabilitySurface(appearance.background)) {
     root.removeAttribute('data-home-readable');
     for (const token of HOME_READABILITY_TOKEN_NAMES) root.style.removeProperty(token);
@@ -86,7 +99,11 @@ function applyHomeReadability({ root, appearance, isDark, photoColor }: HomeRead
   root.setAttribute('data-home-readable', 'true');
   const photoBackground = appearance.background.kind === 'photo' || appearance.background.kind === 'motion'
     ? appearance.background : null;
-  const backgroundColor = photoBackground ? photoColor : backgroundSeed(appearance.background);
+  const backgroundColor = photoBackground
+    ? photoColor
+    : appearance.background.kind === 'gradient'
+      ? gradientColorAt(appearance.background, CLOCK_GRADIENT_ANCHORS[layoutStyle])
+      : backgroundSeed(appearance.background);
   for (const [token, value] of Object.entries(homeReadabilityTokens({
     isDark,
     isPhoto: photoBackground !== null,

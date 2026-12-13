@@ -9,9 +9,12 @@ export const PREVIOUS_BACKUP_VERSION = 9 as const;
 export const LEGACY_HOME_BACKUP_VERSION = 10 as const;
 /** 扁平文件夹 + 单块布局的最后一个版本；升级时补 `parentId: null` 并追加 `bookmarks`。 */
 export const LEGACY_FLAT_FOLDER_BACKUP_VERSION = 11 as const;
-export const CURRENT_BACKUP_VERSION = 12 as const;
+/** 无表面材质字段的最后一个版本；升级时补 `surfaceStyle: 'glass'`。 */
+export const LEGACY_SURFACE_BACKUP_VERSION = 12 as const;
+export const CURRENT_BACKUP_VERSION = 13 as const;
 export type SupportedBackupVersion = typeof LEGACY_BACKUP_VERSION | typeof PREVIOUS_BACKUP_VERSION
-  | typeof LEGACY_HOME_BACKUP_VERSION | typeof LEGACY_FLAT_FOLDER_BACKUP_VERSION | typeof CURRENT_BACKUP_VERSION;
+  | typeof LEGACY_HOME_BACKUP_VERSION | typeof LEGACY_FLAT_FOLDER_BACKUP_VERSION
+  | typeof LEGACY_SURFACE_BACKUP_VERSION | typeof CURRENT_BACKUP_VERSION;
 
 /**
  * 可移植设置：ZIP 能携带的全部设置，**整块排除** `bookmarks`。
@@ -49,9 +52,12 @@ const BACKGROUND_FIELDS = new Map<unknown, readonly string[]>([
   ['solid', ['kind', 'color']], ['gradient', ['kind', 'from', 'to', 'angle']],
 ]);
 
-function validateAppearanceShape(value: unknown): void {
+function validateAppearanceShape(value: unknown, formatVersion: SupportedBackupVersion): void {
   const appearance = record(value, '外观设置');
-  exactKeys(appearance, ['theme', 'background', 'dynamicColor'], '外观设置');
+  const keys = formatVersion >= CURRENT_BACKUP_VERSION
+    ? ['theme', 'surfaceStyle', 'background', 'dynamicColor']
+    : ['theme', 'background', 'dynamicColor', ...(Object.hasOwn(appearance, 'surfaceStyle') ? ['surfaceStyle'] : [])];
+  exactKeys(appearance, keys, '外观设置');
   const background = record(appearance.background, '背景设置');
   exactKeys(background, BACKGROUND_FIELDS.get(background.kind) ?? ['kind'], '背景设置');
   exactKeys(record(appearance.dynamicColor, '动态配色'), ['enabled', 'mode', 'seed'], '动态配色');
@@ -97,7 +103,7 @@ export function validateBackupSettings(value: unknown, formatVersion: SupportedB
   const raw = record(value, '设置');
   // 出现 `bookmarks` 键即视为导出错误；清单任何版本都不携带书签偏好或隐藏规则。
   exactKeys(raw, ['appearance', 'search', 'shortcuts', 'layout', 'clock', ...(Object.hasOwn(raw, 'home') ? ['home'] : [])], '设置');
-  validateAppearanceShape(raw.appearance);
+  validateAppearanceShape(raw.appearance, formatVersion);
   if (formatVersion >= LEGACY_HOME_BACKUP_VERSION) validateSearchShape(raw.search);
   else if (formatVersion === PREVIOUS_BACKUP_VERSION) validateLegacySearchFormatShape(raw.search);
   else validateLegacySearchShape(raw.search);
@@ -110,7 +116,7 @@ export function validateBackupSettings(value: unknown, formatVersion: SupportedB
       ? { ...raw, search: upgradeLegacySearchFormat(legacySearch), layout }
       : { ...raw, layout };
   const parsed = toPortableSettings(validateSettings({ ...settings, bookmarks: undefined }));
-  if (formatVersion === CURRENT_BACKUP_VERSION || formatVersion === LEGACY_FLAT_FOLDER_BACKUP_VERSION) return parsed;
+  if (formatVersion >= LEGACY_FLAT_FOLDER_BACKUP_VERSION) return parsed;
   return { ...parsed, layout: { ...parsed.layout, style: DEFAULT_LAYOUT.style, order: [...DEFAULT_LAYOUT.order],
     clockPosition: DEFAULT_LAYOUT.clockPosition, columns: DEFAULT_LAYOUT.columns }, shortcuts: { ...parsed.shortcuts, showNames: true } };
 }

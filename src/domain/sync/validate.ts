@@ -19,7 +19,7 @@ import { normalizeShortcutUrl } from '@/domain/url';
 import { asRecord, exactKeys, identifier, integer, parseString, validateRegister, type RecordValue } from '@/domain/sync/validate-common';
 import { parseSyncAsset } from '@/domain/sync/validate-assets';
 import { LEGACY_GROUP_SYNC_SCHEMA_VERSION, LEGACY_FOLDER_SYNC_SCHEMA_VERSION, LEGACY_LAYOUT_SYNC_SCHEMA_VERSION,
-  LEGACY_FLAT_FOLDER_SYNC_SCHEMA_VERSION, LEGACY_SEARCH_CUSTOMIZATION_SCHEMA_VERSION, LEGACY_SYNC_SCHEMA_VERSION,
+  LEGACY_FLAT_FOLDER_SYNC_SCHEMA_VERSION, LEGACY_SURFACE_SYNC_SCHEMA_VERSION, LEGACY_SEARCH_CUSTOMIZATION_SCHEMA_VERSION, LEGACY_SYNC_SCHEMA_VERSION,
   LEGACY_STYLE_SYNC_SCHEMA_VERSION, PREVIOUS_SYNC_SCHEMA_VERSION, LEGACY_ENGINE_OVERRIDE_SYNC_SCHEMA_VERSION,
   SYNC_SCHEMA_VERSION, type SupportedSyncSchemaVersion, type SyncAsset, type SyncBookmarkRules, type SyncEntityType,
   type SyncFolder, type SyncFolderPosition, type SyncRegister, type SyncSettings, type SyncShortcut, type SyncSnapshot,
@@ -91,9 +91,12 @@ function parseEngine(value: unknown): SearchEngine {
   return { id: identifier(raw.id, '引擎标识'), name, template, builtIn: false };
 }
 
-function parseAppearance(value: unknown): SyncSettings['appearance']['value'] {
+function parseAppearance(value: unknown, schemaVersion: SupportedSyncSchemaVersion): SyncSettings['appearance']['value'] {
   const raw = asRecord(value, '外观设置');
-  exactKeys(raw, ['theme', 'background', 'dynamicColor'], '外观设置');
+  const appearanceKeys = schemaVersion >= SYNC_SCHEMA_VERSION
+    ? ['theme', 'surfaceStyle', 'background', 'dynamicColor']
+    : ['theme', 'background', 'dynamicColor', ...(Object.hasOwn(raw, 'surfaceStyle') ? ['surfaceStyle'] : [])];
+  exactKeys(raw, appearanceKeys, '外观设置');
   const background = asRecord(raw.background, '背景设置');
   const keys = background.kind === 'photo' || background.kind === 'motion' ? ['kind', 'assetId', 'maskStrength']
     : background.kind === 'solid' ? ['kind', 'color']
@@ -110,7 +113,7 @@ function parseLegacyLayout(value: unknown, schemaVersion: SupportedSyncSchemaVer
   const order = upgradeSlotOrder(raw.order);
   const hidden = validateLayoutHidden(raw.hidden);
   const parsed = validateLayout({ ...raw, order, hidden });
-  if (schemaVersion === SYNC_SCHEMA_VERSION) return parsed;
+  if (schemaVersion >= LEGACY_SURFACE_SYNC_SCHEMA_VERSION) return parsed;
   // 区域顺序只追加缺失的 `bookmarks`，既有相对顺序原样保留；退役的布局模板样式回到默认值。
   return { ...parsed, style: DEFAULT_LAYOUT.style,
     clockPosition: DEFAULT_LAYOUT.clockPosition, columns: DEFAULT_LAYOUT.columns };
@@ -131,7 +134,7 @@ function parseLayoutVisibilityValue(value: unknown): { readonly hidden: SlotId[]
 function parseLayoutRegisters(value: unknown, schemaVersion: SupportedSyncSchemaVersion): Pick<SyncSettings,
   'layoutOrder' | 'layoutVisibility' | 'layoutPreferences'> {
   const raw = asRecord(value, '同步设置');
-  if (schemaVersion === SYNC_SCHEMA_VERSION) {
+  if (schemaVersion >= LEGACY_SURFACE_SYNC_SCHEMA_VERSION) {
     return {
       layoutOrder: validateRegister(raw.layoutOrder, '布局顺序', parseLayoutOrderValue),
       layoutVisibility: validateRegister(raw.layoutVisibility, '布局显隐', parseLayoutVisibilityValue),
@@ -172,7 +175,7 @@ function parseBookmarkRules(value: unknown): SyncBookmarkRules {
 
 function parseBookmarkRegisters(value: unknown, schemaVersion: SupportedSyncSchemaVersion, deviceId: string) {
   const raw = asRecord(value, '同步设置');
-  if (schemaVersion !== SYNC_SCHEMA_VERSION) {
+  if (schemaVersion < LEGACY_SURFACE_SYNC_SCHEMA_VERSION) {
     // 旧快照没有书签偏好：补默认值，不补来源字段（该字段不存在）。
     const register = <T>(item: T): SyncRegister<T> => ({ value: item, clock: 0, deviceId });
     return {
@@ -203,9 +206,9 @@ function parseSearchCustomization(value: unknown, schemaVersion: SupportedSyncSc
 
 function parseSettings(value: unknown, schemaVersion: SupportedSyncSchemaVersion, deviceId: string): SyncSettings {
   const raw = asRecord(value, '同步设置');
-  const current = schemaVersion === SYNC_SCHEMA_VERSION;
+  const hasTreeAndBookmarks = schemaVersion >= LEGACY_SURFACE_SYNC_SCHEMA_VERSION;
   const keys = ['appearance', 'defaultEngineId', 'clock', 'searchPreferences', 'shortcutPreferences', 'customEngines'];
-  if (current) keys.push('layoutOrder', 'layoutVisibility', 'layoutPreferences', 'bookmarksEnabled', 'bookmarksMode',
+  if (hasTreeAndBookmarks) keys.push('layoutOrder', 'layoutVisibility', 'layoutPreferences', 'bookmarksEnabled', 'bookmarksMode',
     'bookmarksShowInSearch', 'bookmarkRules');
   else keys.push('layout');
   if (schemaVersion >= LEGACY_ENGINE_OVERRIDE_SYNC_SCHEMA_VERSION) keys.push('searchCustomization');
@@ -218,7 +221,7 @@ function parseSettings(value: unknown, schemaVersion: SupportedSyncSchemaVersion
     .sort((left, right) => compareText(left.value.id, right.value.id));
   if (new Set(customEngines.map(({ value: engine }) => engine.id)).size !== customEngines.length) fail('自定义搜索引擎标识重复');
   if (customEngines.some(({ value: engine }) => BUILT_IN_ENGINES.some(({ id }) => id === engine.id))) fail('自定义引擎不能使用内置标识');
-  const appearance = validateRegister(raw.appearance, '外观设置', parseAppearance);
+  const appearance = validateRegister(raw.appearance, '外观设置', (item) => parseAppearance(item, schemaVersion));
   const layout = parseLayoutRegisters(raw, schemaVersion);
   const bookmarks = parseBookmarkRegisters(raw, schemaVersion, deviceId);
   const defaultEngineId = validateRegister(raw.defaultEngineId, '默认引擎', (item) => parseString(item, '默认引擎'));
@@ -238,7 +241,7 @@ function parseSettings(value: unknown, schemaVersion: SupportedSyncSchemaVersion
     const value = asRecord(item, '网站偏好');
     exactKeys(value, ['showNames', 'openTarget'], '网站偏好');
     const parsed = validateSettings({ ...createDefaultSettings(), shortcuts: value }).shortcuts;
-    return current ? parsed : { ...parsed, showNames: true };
+    return hasTreeAndBookmarks ? parsed : { ...parsed, showNames: true };
   });
   const home = raw.home === undefined ? undefined : validateSyncHome(raw.home);
   const settings: SyncSettings = { ...(home ? { home } : {}), appearance, defaultEngineId, ...layout, ...bookmarks,
@@ -383,7 +386,7 @@ function isSupportedSchemaVersion(value: unknown): value is SupportedSyncSchemaV
     || value === LEGACY_FOLDER_SYNC_SCHEMA_VERSION || value === PREVIOUS_SYNC_SCHEMA_VERSION
     || value === LEGACY_SEARCH_CUSTOMIZATION_SCHEMA_VERSION || value === LEGACY_ENGINE_OVERRIDE_SYNC_SCHEMA_VERSION
     || value === LEGACY_HOME_SYNC_SCHEMA_VERSION || value === LEGACY_FLAT_FOLDER_SYNC_SCHEMA_VERSION
-    || value === SYNC_SCHEMA_VERSION;
+    || value === LEGACY_SURFACE_SYNC_SCHEMA_VERSION || value === SYNC_SCHEMA_VERSION;
 }
 
 function validateSnapshotEnvelope(raw: RecordValue): SupportedSyncSchemaVersion {
@@ -391,7 +394,8 @@ function validateSnapshotEnvelope(raw: RecordValue): SupportedSyncSchemaVersion 
   if (!isSupportedSchemaVersion(schemaVersion)) fail('同步快照版本不受支持');
   if (schemaVersion !== LEGACY_SEARCH_CUSTOMIZATION_SCHEMA_VERSION &&
     schemaVersion !== LEGACY_ENGINE_OVERRIDE_SYNC_SCHEMA_VERSION && schemaVersion !== LEGACY_HOME_SYNC_SCHEMA_VERSION &&
-    schemaVersion !== LEGACY_FLAT_FOLDER_SYNC_SCHEMA_VERSION && schemaVersion !== SYNC_SCHEMA_VERSION) {
+    schemaVersion !== LEGACY_FLAT_FOLDER_SYNC_SCHEMA_VERSION && schemaVersion !== LEGACY_SURFACE_SYNC_SCHEMA_VERSION &&
+    schemaVersion !== SYNC_SCHEMA_VERSION) {
     fail('旧分组同步协议不兼容当前文件夹版本；需要重新启用同步并显式重置远端库');
   }
   exactKeys(raw, ['schemaVersion', 'vaultId', 'deviceId', 'generation', 'folders', 'shortcuts', 'settings', 'assets', 'tombstones'], '同步快照');
@@ -434,7 +438,7 @@ export function parseSyncSnapshot(value: unknown): SyncSnapshot {
     folders: parsed.folders.map((folder) => ({ id: folder.id, order: folder.position.value.order,
       parentId: folder.position.value.parentId })),
     shortcuts: parsed.shortcuts.map((shortcut) => ({ id: shortcut.id, ...shortcut.placement.value })) });
-  const snapshot = parsed.settings.home === undefined && schemaVersion !== SYNC_SCHEMA_VERSION
+  const snapshot = parsed.settings.home === undefined && schemaVersion < LEGACY_SURFACE_SYNC_SCHEMA_VERSION
     ? { ...parsed, settings: { ...parsed.settings, home: seedHome(legacyHome, parsed.deviceId) } } : parsed;
   validateSnapshotEntities(snapshot);
   validateReferences(snapshot);

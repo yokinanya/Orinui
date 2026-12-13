@@ -16,13 +16,14 @@ import { HomeGrid } from '@/features/layout/HomeGrid';
 interface ShortcutsRegionProps {
   readonly editing: boolean;
   readonly alignment?: 'center' | 'start';
+  readonly tileVariant?: 'row' | 'icon';
   readonly onOpenFolder: (folderId: string) => void;
   readonly pendingHomeItem: string | null;
 }
 
 type FolderAction = { readonly kind: 'rename' | 'delete'; readonly folder: Folder } | null;
 
-export function ShortcutsRegion({ editing, alignment = 'center', onOpenFolder, pendingHomeItem }: ShortcutsRegionProps) {
+export function ShortcutsRegion({ editing, alignment = 'center', tileVariant = 'row', onOpenFolder, pendingHomeItem }: ShortcutsRegionProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [target, setTarget] = useState<Shortcut | null>(null);
   const [action, setAction] = useState<FolderAction>(null);
@@ -41,7 +42,7 @@ export function ShortcutsRegion({ editing, alignment = 'center', onOpenFolder, p
 
   return (
     <section aria-label="快捷方式" data-layout-alignment={alignment} className="flex w-full min-w-0 flex-col gap-6">
-      <HomeGrid editing={editing} onAdd={openCreate} onEdit={openEdit} onOpenFolder={onOpenFolder}
+      <HomeGrid editing={editing} tileVariant={tileVariant} onAdd={openCreate} onEdit={openEdit} onOpenFolder={onOpenFolder}
         pendingHomeItem={pendingHomeItem}
         onRenameFolder={(folder) => setAction({ kind: 'rename', folder })}
         onDeleteFolder={(folder) => setAction({ kind: 'delete', folder })} />

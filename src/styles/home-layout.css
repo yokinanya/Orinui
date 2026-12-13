@@ -1,12 +1,78 @@
-.home-main-left { padding-left: 10vw; }
-.home-layout-left { max-width: min(100%, 40rem); }
-.home-layout-left.max-w-\[40rem\] { max-width: 32rem; }
-.home-layout-left.max-w-5xl { max-width: 48rem; }
-.home-grid { isolation: isolate; }
-.home-grid [data-home-cell] { opacity: 0.65; }
-.home-grid [data-home-cell][data-over='true'] { background: var(--accent); }
+/* 1. 侧列留白流（Niagara） */
+.home-main-left {
+  padding-left: clamp(1.5rem, 10vw, 9rem);
+}
+.home-layout-left {
+  max-width: min(100%, 40rem);
+}
+.home-layout-left.max-w-\[40rem\] {
+  max-width: 32rem;
+}
+.home-layout-left.max-w-5xl {
+  max-width: 48rem;
+}
+
+/* 2. 居中沉浸流（Bonjourr / Momentum） */
+.home-main-centered {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: clamp(3.5rem, 11vh, 7.5rem);
+}
+
+/* 3. 经典宫格流（iTab / MONKNOW） */
+.home-main-top-search {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: clamp(2rem, 6vh, 4rem);
+}
+
+/* 4. 极简看板流（nightTab / 左右分栏宽屏工作台） */
+.home-main-split {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: clamp(2.5rem, 7vh, 4.5rem);
+}
+.home-layout-split-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+@media (min-width: 64rem) {
+  .home-layout-split-grid {
+    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 3.5rem;
+  }
+  .home-layout-split-rail {
+    position: sticky;
+    top: 3rem;
+  }
+}
+
+/* 主页网格与整理态 */
+.home-grid {
+  isolation: isolate;
+}
+.home-grid [data-home-cell] {
+  opacity: 0.45;
+  transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+.home-grid [data-home-cell][data-over='true'] {
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
+  opacity: 0.95;
+}
 /* 调高手柄在卡片右下角，避免压住小组件底部工具与输入。 */
-.home-resize-handle { z-index: 5; }
-[data-home-item]:focus-within { z-index: 40; }
-[data-home-item][data-dragging='true'] { opacity: 0.5; }
-.home-grid [data-home-item] { padding-bottom: 8px; }
+.home-resize-handle {
+  z-index: 5;
+}
+[data-home-item]:focus-within {
+  z-index: 40;
+}
+[data-home-item][data-dragging='true'] {
+  opacity: 0.55;
+}
+.home-grid [data-home-item] {
+  padding-bottom: 8px;
+}

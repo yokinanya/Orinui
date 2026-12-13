@@ -3,6 +3,11 @@ import { asRecord } from '@/domain/validate';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+/** 界面表面材质风格：通透毛玻璃、温润雾面、极简发丝框、柔和实体卡。 */
+export const SURFACE_STYLES = ['glass', 'frosted', 'minimal', 'elevated'] as const;
+export type SurfaceStyle = (typeof SURFACE_STYLES)[number];
+export const DEFAULT_SURFACE_STYLE: SurfaceStyle = 'glass';
+
 /** 动态配色的来源：跟随当前背景，或使用用户锁定的种子色。 */
 export type DynamicColorMode = 'follow' | 'locked';
 
@@ -55,6 +60,7 @@ export interface DynamicColorSettings {
 
 export interface AppearanceSettings {
   theme: ThemeMode;
+  surfaceStyle: SurfaceStyle;
   background: Background;
   dynamicColor: DynamicColorSettings;
 }
@@ -67,9 +73,14 @@ export function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';
 }
 
+export function isSurfaceStyle(value: unknown): value is SurfaceStyle {
+  return (SURFACE_STYLES as readonly string[]).includes(value as string);
+}
+
 export function createDefaultAppearance(): AppearanceSettings {
   return {
     theme: 'system',
+    surfaceStyle: DEFAULT_SURFACE_STYLE,
     background: { kind: 'default' },
     dynamicColor: { enabled: true, mode: 'follow', seed: null },
   };
@@ -145,9 +156,14 @@ export function validateAppearance(value: unknown): AppearanceSettings {
   if (!isThemeMode(raw.theme)) {
     fail('主题设置不正确');
   }
+  const surfaceStyle = raw.surfaceStyle === undefined ? DEFAULT_SURFACE_STYLE : raw.surfaceStyle;
+  if (!isSurfaceStyle(surfaceStyle)) {
+    fail('材质风格设置不正确');
+  }
 
   return {
     theme: raw.theme,
+    surfaceStyle,
     background: validateBackground(raw.background),
     dynamicColor: validateDynamicColor(raw.dynamicColor),
   };
@@ -156,10 +172,26 @@ export function validateAppearance(value: unknown): AppearanceSettings {
 /** 取色失败、背景为默认或图片无法解析时使用的中性暖色种子。 */
 export const NEUTRAL_SEED = '#8a7f72';
 
-function mixHex(first: string, second: string): string {
+function mixHex(first: string, second: string, ratio = 0.5): string {
+  const clamped = Math.min(1, Math.max(0, ratio));
   const channels = (hex: string, index: number) => Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
-  const mixed = [0, 1, 2].map((index) => Math.round((channels(first, index) + channels(second, index)) / 2));
+  const mixed = [0, 1, 2].map((index) =>
+    Math.round(channels(first, index) * (1 - clamped) + channels(second, index) * clamped),
+  );
   return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** 按 CSS linear-gradient 方向计算视口归一化坐标 (x, y) 处的实际渐变色。 */
+export function gradientColorAt(
+  background: GradientBackground,
+  point: { readonly x: number; readonly y: number },
+): string {
+  const radians = (background.angle * Math.PI) / 180;
+  const ux = Math.sin(radians);
+  const uy = -Math.cos(radians);
+  const span = Math.abs(ux) + Math.abs(uy) || 1;
+  const ratio = 0.5 + ((point.x - 0.5) * ux + (point.y - 0.5) * uy) / span;
+  return mixHex(background.from, background.to, ratio);
 }
 
 /** 纯色与渐变背景可直接推出种子色；照片与默认背景返回 null，由调用方决定。 */

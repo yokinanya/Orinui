@@ -25,6 +25,9 @@ import { useLocalImage } from '@/hooks/use-local-image';
 import { notifyError } from '@/lib/notify';
 import { PAGE_WIDTH_CLASSES, REGION_SPACING_CLASSES, SEARCH_WIDTH_CLASSES } from '@/features/layout/layout-classes';
 import type { SearchPreferences } from '@/domain/settings';
+import { DEFAULT_CALENDAR_CONFIG } from '@/features/layout/CalendarWidget';
+import { defaultCountdownConfig } from '@/features/layout/CountdownWidget';
+import { DEFAULT_POMODORO_CONFIG } from '@/features/layout/PomodoroWidget';
 import { renderHomeLayout } from '@/features/layout/HomeLayout';
 import { OperationProvider } from '@/app/operations';
 
@@ -90,18 +93,24 @@ function HomePage({ editing, searchInputRef, openFolder, pendingHomeItem }: Home
   const photo = background.kind === 'motion' ? motion.image : staticPhoto;
 
   useApplyAppearance({ appearance: settings.appearance, systemPrefersDark, photoUrl: photo.url,
-    photoSeed: photo.seed, photoColor: photo.readabilityColor });
+    photoSeed: photo.seed, photoColor: photo.readabilityColor, layoutStyle: settings.layout.style });
 
   if (status === 'loading') return <LoadingPage />;
   if (status === 'error') return <DataErrorPage error={error} />;
 
-  const mainAlignment = 'home-main-left items-start justify-start pt-16 pb-32';
+  const mainClassByStyle = {
+    'left-stack': 'home-main-left items-start justify-start pt-16 pb-32',
+    centered: 'home-main-centered pb-32',
+    'top-search': 'home-main-top-search pb-32',
+    split: 'home-main-split pb-32',
+  } as const;
+  const mainAlignment = mainClassByStyle[settings.layout.style];
   // 功能关闭时不注入任何节点：HomeLayout 不渲染空的书签区域，也不把它计入「全隐藏」判断。
   const bookmarkRegion = bookmarks && bookmarks.snapshot.status !== 'disabled'
     ? <BookmarkRegion bookmarks={bookmarks} />
     : null;
   return (
-    <main data-layout-style="niagara"
+    <main data-layout-style={settings.layout.style}
       className={`flex min-h-dvh flex-col px-6 ${mainAlignment}`}>
       {renderHomeLayout({
         layout: settings.layout,
@@ -149,7 +158,14 @@ function useAddWidgetAction(onCreated: (id: string) => void): (kind: HomeWidget[
   const { saveWidget } = useData();
   return (kind) => {
     const id = newId();
-    void saveWidget({ id, kind, text: '', items: [] }).then(() => onCreated(`widget:${id}`)).catch(notifyError);
+    const base: HomeWidget = kind === 'countdown'
+      ? { id, kind, text: '', items: [], countdown: defaultCountdownConfig() }
+      : kind === 'pomodoro'
+        ? { id, kind, text: '', items: [], pomodoro: DEFAULT_POMODORO_CONFIG }
+        : kind === 'calendar'
+          ? { id, kind, text: '', items: [], calendar: DEFAULT_CALENDAR_CONFIG }
+          : { id, kind, text: '', items: [] };
+    void saveWidget(base).then(() => onCreated(`widget:${id}`)).catch(notifyError);
   };
 }
 
