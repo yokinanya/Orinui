@@ -3,22 +3,31 @@ import type { ReactNode } from 'react';
 import { useData } from '@/app/data-context';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
-import { SettingsSection } from '@/features/settings/SettingsSection';
+import type { LayoutConfig, SlotId } from '@/domain/layout';
 import type { OpenTarget } from '@/domain/settings';
 import { ClockSettingsPanel } from '@/features/settings/ClockSettingsPanel';
-import { LayoutSlotList } from '@/features/settings/LayoutSlotList';
-import { LayoutStylePanel } from '@/features/settings/LayoutStylePanel';
 import { SettingsChoiceField, type ChoiceOption } from '@/features/settings/SettingsChoiceField';
+import { SettingsSection } from '@/features/settings/SettingsSection';
+import { SettingsSwitchField } from '@/features/settings/SettingsSwitchField';
 import { notifyError } from '@/lib/notify';
 
-const WIDTH_OPTIONS: readonly ChoiceOption<'compact' | 'standard' | 'wide'>[] = [
+const WIDTH_OPTIONS: readonly ChoiceOption<LayoutConfig['pageWidth']>[] = [
   { value: 'compact', label: '紧凑' }, { value: 'standard', label: '标准' }, { value: 'wide', label: '宽阔' },
 ];
-const GAP_OPTIONS: readonly ChoiceOption<'compact' | 'standard' | 'relaxed'>[] = [
+const GAP_OPTIONS: readonly ChoiceOption<LayoutConfig['regionSpacing']>[] = [
   { value: 'compact', label: '紧凑' }, { value: 'standard', label: '标准' }, { value: 'relaxed', label: '宽松' },
+];
+const COLUMN_OPTIONS: readonly ChoiceOption<'4' | '6' | '8'>[] = [
+  { value: '4', label: '4 列' }, { value: '6', label: '6 列' }, { value: '8', label: '8 列' },
 ];
 const TARGET_OPTIONS: readonly ChoiceOption<OpenTarget>[] = [
   { value: 'current-tab', label: '当前页' }, { value: 'new-tab', label: '新标签页' },
+];
+
+const STAGE_SLOTS: readonly { readonly id: SlotId; readonly label: string }[] = [
+  { id: 'clock', label: '显示时钟' },
+  { id: 'search', label: '显示搜索框' },
+  { id: 'shortcuts', label: '显示网站宫格' },
 ];
 
 function LayoutSection({ id, title, children }: { readonly id: string; readonly title: string; readonly children: ReactNode }) {
@@ -29,19 +38,43 @@ function LayoutSection({ id, title, children }: { readonly id: string; readonly 
   );
 }
 
-/** 页面尺寸与区域顺序/显隐；顺序与显隐统一由区域列表负责，避免重复开关。 */
+/** 居中主舞台尺寸、宫格列数与模块显隐；小组件与收藏夹独立收在右下角抽屉。 */
 function PageSettings() {
   const { settings, updateLayout } = useData();
   const { layout } = settings;
-  const update = (patch: Partial<typeof layout>) => void updateLayout(patch).catch(notifyError);
+  const update = (patch: Partial<LayoutConfig>) => void updateLayout(patch).catch(notifyError);
+
+  const toggleSlot = (slot: SlotId, visible: boolean) => {
+    const nextHidden = visible
+      ? layout.hidden.filter((item) => item !== slot)
+      : layout.hidden.includes(slot) ? layout.hidden : [...layout.hidden, slot];
+    update({ hidden: nextHidden });
+  };
+
   return (
-    <LayoutSection id="layout-page-heading" title="页面">
+    <LayoutSection id="layout-page-heading" title="主页">
       <FieldGroup className="gap-4">
+        <SettingsChoiceField
+          responsive
+          label="宫格列数"
+          value={String(layout.columns) as '4' | '6' | '8'}
+          options={COLUMN_OPTIONS}
+          onChange={(value) => update({ columns: Number(value) as LayoutConfig['columns'] })}
+        />
         <SettingsChoiceField responsive label="页面宽度" value={layout.pageWidth} options={WIDTH_OPTIONS}
           onChange={(pageWidth) => update({ pageWidth })} />
         <SettingsChoiceField responsive label="区域间距" value={layout.regionSpacing} options={GAP_OPTIONS}
           onChange={(regionSpacing) => update({ regionSpacing })} />
-        <LayoutSlotList />
+        <div className="flex flex-col gap-2 pt-1">
+          {STAGE_SLOTS.map(({ id, label }) => (
+            <SettingsSwitchField
+              key={id}
+              label={label}
+              checked={!layout.hidden.includes(id)}
+              onChange={(checked) => toggleSlot(id, checked)}
+            />
+          ))}
+        </div>
       </FieldGroup>
     </LayoutSection>
   );
@@ -66,7 +99,6 @@ export function LayoutPanel() {
   return (
     <div className="settings-columns settings-layout-columns grid items-start gap-4 pb-2">
       <div className="flex min-w-0 flex-col gap-4">
-        <LayoutSection id="layout-style-heading" title="主页布局"><LayoutStylePanel /></LayoutSection>
         <PageSettings />
         <Button type="button" variant="outline" size="sm" className="self-start"
           onClick={() => void resetLayout().catch(notifyError)}>

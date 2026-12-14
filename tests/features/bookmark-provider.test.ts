@@ -282,21 +282,19 @@ describe('App 装配树', () => {
     expect(app.match(/<BookmarkFeatureProvider>/g)).toHaveLength(1);
   });
 
-  it('主页只在区域非 disabled 时注入 BookmarkRegion，关闭状态不产生空区域', () => {
-    expect(app).toContain("bookmarks.snapshot.status !== 'disabled'");
-    expect(app).toContain('<BookmarkRegion bookmarks={bookmarks} />');
-    expect(app).toContain('bookmarks: bookmarkRegion');
+  it('收藏夹抽屉只在非 disabled 时渲染，关闭状态不占用 Dock 或主页空间', () => {
+    const actions = readFileSync(new URL('../../src/app/HomeActions.tsx', import.meta.url), 'utf8');
+    expect(actions).toContain("bookmarks !== null && bookmarks.snapshot.status !== 'disabled'");
+    expect(actions).toContain('<BookmarkDrawer');
+    expect(app).not.toContain('<BookmarkRegion');
   });
 
-  it('区域整理不依赖快捷方式可见，新增自有内容仍单独受限', () => {
+  it('新增自有内容仍受快捷方式可见性限制，隐藏时不提交不可见表单', () => {
     const actions = readFileSync(new URL('../../src/app/HomeActions.tsx', import.meta.url), 'utf8');
-    // 整理入口只受 canEdit 控制，添加菜单只受 canAddContent 控制。
-    expect(app).toContain('const canEdit = status === \'ready\' && visibleRegions.length > 0;');
-    expect(app).toContain("const canAddContent = status === 'ready' && visibleRegions.includes('shortcuts');");
+    expect(app).toContain("const canAddContent = status === 'ready' && !settings.layout.hidden.includes('shortcuts');");
     expect(app).toContain('canAddContent={canAddContent}');
-    expect(actions).toContain('{canAddContent && <HomeAddMenu');
-    expect(actions).toContain('{canEdit && (');
-    // 快捷方式隐藏时打开的新增表单不会提交不可见内容。
+    expect(actions).toContain('!zenMode && canAddContent');
+    expect(actions).toContain('<HomeAddMenu');
     expect(actions).toContain('open={creating && canAddContent}');
     expect(actions).toContain('open={addingWebsite && canAddContent}');
   });

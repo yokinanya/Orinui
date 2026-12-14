@@ -30,6 +30,8 @@ export interface DataContextValue {
   loadFolderShortcuts: (folderId: string) => Promise<Shortcut[]>;
 
   moveHomeItem: (placement: import('@/domain/home').HomePlacement) => Promise<void>;
+  reorderHomeTiles: (orderedIds: readonly string[]) => Promise<void>;
+  reorderHomeWidgets: (orderedWidgetIds: readonly string[]) => Promise<void>;
   saveWidget: (widget: import('@/domain/home').HomeWidget) => Promise<void>;
   updateWidgetHeight: (id: string, height: number) => Promise<void>;
   deleteWidget: (id: string) => Promise<void>;

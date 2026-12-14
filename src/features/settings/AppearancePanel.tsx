@@ -3,8 +3,8 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackgroundPanel } from '@/features/settings/BackgroundPanel';
 import { DynamicColorPanel } from '@/features/settings/DynamicColorPanel';
+import { Live2DPanel } from '@/features/settings/Live2DPanel';
 import { SettingsSection } from '@/features/settings/SettingsSection';
-import { SurfaceStylePanel } from '@/features/settings/SurfaceStylePanel';
 import { ThemePanel } from '@/features/settings/ThemePanel';
 import { WallpaperLibrary } from '@/features/settings/WallpaperLibrary';
 import { WallpaperUploadPanel } from '@/features/settings/WallpaperUploadPanel';
@@ -55,12 +55,14 @@ function AppearanceHome({ trigger, onOpen, returning }: {
     <div className="settings-columns grid items-start gap-4">
       <div className="flex min-w-0 flex-col gap-4">
         <SettingsSection title="主题模式"><ThemePanel /></SettingsSection>
-        <SettingsSection title="界面材质"><SurfaceStylePanel /></SettingsSection>
         <SettingsSection title="背景">
           <div ref={trigger} tabIndex={-1} className="focus:outline-none"><BackgroundPanel onOpenLibrary={onOpen} initialWallpaper={returning} /></div>
         </SettingsSection>
       </div>
-      <SettingsSection title="界面配色"><DynamicColorPanel /></SettingsSection>
+      <div className="flex min-w-0 flex-col gap-4">
+        <SettingsSection title="界面配色"><DynamicColorPanel /></SettingsSection>
+        <SettingsSection title="Live2D 模型"><Live2DPanel /></SettingsSection>
+      </div>
     </div>
   );
 }

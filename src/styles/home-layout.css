@@ -1,78 +1,45 @@
-/* 1. 侧列留白流（Niagara） */
-.home-main-left {
-  padding-left: clamp(1.5rem, 10vw, 9rem);
-}
-.home-layout-left {
-  max-width: min(100%, 40rem);
-}
-.home-layout-left.max-w-\[40rem\] {
-  max-width: 32rem;
-}
-.home-layout-left.max-w-5xl {
-  max-width: 48rem;
-}
-
-/* 2. 居中沉浸流（Bonjourr / Momentum） */
+/* 唯一主布局：居中沉浸宫格，四周留白给壁纸与未来 Live2D 画布。 */
 .home-main-centered {
   align-items: center;
   justify-content: flex-start;
   padding-top: clamp(3.5rem, 11vh, 7.5rem);
 }
 
-/* 3. 经典宫格流（iTab / MONKNOW） */
-.home-main-top-search {
-  align-items: center;
-  justify-content: flex-start;
-  padding-top: clamp(2rem, 6vh, 4rem);
+/* 纯赏图（Zen Mode）平滑淡出前景主舞台，不打断背景视频与动画。 */
+.home-stage {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-zen-mode='true'] .home-stage {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
+  user-select: none;
 }
 
-/* 4. 极简看板流（nightTab / 左右分栏宽屏工作台） */
-.home-main-split {
-  align-items: center;
-  justify-content: flex-start;
-  padding-top: clamp(2.5rem, 7vh, 4.5rem);
-}
-.home-layout-split-grid {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2.5rem;
-}
-@media (min-width: 64rem) {
-  .home-layout-split-grid {
-    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
-    align-items: start;
-    gap: 3.5rem;
-  }
-  .home-layout-split-rail {
-    position: sticky;
-    top: 3rem;
-  }
-}
-
-/* 主页网格与整理态 */
+/* 主页多列网站与文件夹图标宫格 */
 .home-grid {
   isolation: isolate;
-}
-.home-grid [data-home-cell] {
-  opacity: 0.45;
-  transition: background-color 160ms ease, border-color 160ms ease, opacity 160ms ease;
-}
-.home-grid [data-home-cell][data-over='true'] {
-  background: color-mix(in oklch, var(--primary) 16%, transparent);
-  border-color: color-mix(in oklch, var(--primary) 55%, transparent);
-  opacity: 0.95;
-}
-/* 调高手柄在卡片右下角，避免压住小组件底部工具与输入。 */
-.home-resize-handle {
-  z-index: 5;
 }
 [data-home-item]:focus-within {
   z-index: 40;
 }
 [data-home-item][data-dragging='true'] {
-  opacity: 0.55;
+  opacity: 0.45;
+  z-index: 50;
 }
-.home-grid [data-home-item] {
-  padding-bottom: 8px;
+[data-home-item][data-folder-drop-target='true'] {
+  border-radius: 1rem;
+  background-color: color-mix(in oklch, var(--primary) 16%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 65%, transparent);
+  transform: scale(1.04);
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-stage,
+  [data-home-item][data-folder-drop-target='true'] {
+    transition: none;
+    transform: none;
+  }
 }

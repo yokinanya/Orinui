@@ -6,10 +6,10 @@
 
 | 检查 | 结果 | 范围 |
 |---|---|---|
-| pnpm compile | 通过 | 4 布局 + 4 材质 + 3 新小组件 + 首屏拆包后的源码 |
-| pnpm test | 79 文件 **971/971**，约 10 秒 | runner 强制整个测试进程 60 秒超时；含 `surfaceStyle`、`gradientColorAt`、新小组件与 Dexie 16 迁移单测 |
-| pnpm build | 通过，首屏主 chunk `newtab` 由 `1.48 MB` 降至 `~885 kB` | `.output/chrome-mv3`；设置标签页、`fflate`、`s3-store` 已按需拆包 |
-| 浏览器套件 | 本机 Chrome channel 在 Playwright 启动时立即关闭（环境未完成） | 须在可用浏览器/真实扩展环境中复验 `contrast.spec.ts` 与 `ui-new-features.spec.ts` |
+| pnpm compile | 通过 | Phase 1（风格收敛 + 居中多列宫格 + 抽屉 + 纯赏图）+ Phase 2（本地 Live2D 模型加载层）全量源码 |
+| pnpm test | 80 文件 **976/976**，约 12.8 秒 | runner 强制整个测试进程 60 秒超时；含 `reorderHomeTiles`/`reorderHomeWidgets`、`live2d-zip` 与独立 `Live2DDatabase` 单测 |
+| pnpm build | 通过，首屏主 chunk `newtab` 为 `913.22 kB`，`Live2DStage`（`634.74 kB`）与 `vendor/live2dcubismcore.min.js`（`207.16 kB`）按需懒加载 | `.output/chrome-mv3`（总计 `2.89 MB`）；MV3 manifest 已含 `wasm-unsafe-eval` |
+| 浏览器套件 | 未在本轮运行（本机 Playwright Chrome 环境受限） | 须在真实扩展中验收 Live2D 模型导入/渲染/交互、多列宫格拖拽、抽屉与纯赏图模式 |
 
 完整套件在并行执行下另有主页待办勾选持久化与搜索引擎键盘切换两项不稳定，单独运行均通过；主机用例已用 repeat-each 复跑确认稳定。
 

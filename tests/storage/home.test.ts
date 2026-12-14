@@ -3,7 +3,7 @@ import { createDatabase, type Database } from '@/storage/db';
 import { ensureInitialized } from '@/storage/init';
 import { createFolder, deleteFolder } from '@/storage/folders';
 import { createShortcut, moveShortcutToFolder } from '@/storage/shortcuts';
-import { deleteWidget, moveHomeItem, saveWidget, resetHomePositions } from '@/storage/home';
+import { deleteWidget, moveHomeItem, reorderHomeTiles, reorderHomeWidgets, saveWidget, resetHomePositions } from '@/storage/home';
 import { readSettings } from '@/storage/settings';
 import { createBackupSnapshot, replaceAllData, resetLocalData } from '@/storage/backup';
 import { serializeBackup, readBackupFile } from '@/platform/backup-file';
@@ -56,4 +56,29 @@ it('rolls back an invalid widget write with enabled sync metadata', async () => 
   await expect(saveWidget(db, { ...note, kind: 'unsupported' as 'note' })).rejects.toThrow();
   expect(await db.sync_state.get('app')).toEqual(state);
   expect((await readSettings(db)).home?.widgets).toHaveLength(0);
+});
+it('reorders tiles (including folders) and widgets independently without overlap', async () => {
+  const folder = await createFolder(db, 'Work');
+  const s1 = await createShortcut(db, { title: 'A', url: 'https://a.example' });
+  const s2 = await createShortcut(db, { title: 'B', url: 'https://b.example' });
+  await saveWidget(db, { id: 'w1', kind: 'note', text: 'n1', items: [] });
+  await saveWidget(db, { id: 'w2', kind: 'todo', text: '', items: [] });
+
+  await reorderHomeTiles(db, [`shortcut:${s2.id}`, `folder:${folder.id}`, `shortcut:${s1.id}`]);
+  const afterTiles = (await readSettings(db)).home?.placements ?? [];
+  expect(afterTiles.filter((p) => !p.id.startsWith('widget:')).map((p) => p.id)).toEqual([
+    `shortcut:${s2.id}`,
+    `folder:${folder.id}`,
+    `shortcut:${s1.id}`,
+  ]);
+  expect(afterTiles.filter((p) => p.id.startsWith('widget:')).map((p) => p.id)).toEqual(['widget:w1', 'widget:w2']);
+
+  await reorderHomeWidgets(db, ['w2', 'w1']);
+  const afterWidgets = (await readSettings(db)).home?.placements ?? [];
+  expect(afterWidgets.filter((p) => !p.id.startsWith('widget:')).map((p) => p.id)).toEqual([
+    `shortcut:${s2.id}`,
+    `folder:${folder.id}`,
+    `shortcut:${s1.id}`,
+  ]);
+  expect(afterWidgets.filter((p) => p.id.startsWith('widget:')).map((p) => p.id)).toEqual(['widget:w2', 'widget:w1']);
 });

@@ -20,6 +20,9 @@ export default defineConfig({
     permissions: ['storage'],
     optional_host_permissions: ['https://*/*', 'http://localhost/*'],
     optional_permissions: ['webRequest'],
+    content_security_policy: {
+      extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
+    },
     icons: {
       16: 'icon/16.png',
       32: 'icon/32.png',

@@ -234,7 +234,7 @@ body {
 
 @keyframes home-content-enter {
   from { opacity: 0; transform: translateY(var(--home-content-enter-offset)); }
-  to { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes home-content-fade {

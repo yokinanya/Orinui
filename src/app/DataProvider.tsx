@@ -8,7 +8,7 @@ import { db } from '@/storage/db';
 import { observeBookmarkPreferences } from '@/storage/bookmark-preferences-observer';
 import { listFolderShortcuts } from '@/storage/shortcuts';
 import { readSettings } from '@/storage/settings';
-import { changeWidgetHeight, moveHomeItem, saveWidget, deleteWidget } from '@/storage/home';
+import { changeWidgetHeight, moveHomeItem, reorderHomeTiles, reorderHomeWidgets, saveWidget, deleteWidget } from '@/storage/home';
 import { WebDavSyncProvider } from '@/app/WebDavSyncProvider';
 import { S3SyncProvider } from '@/app/S3SyncProvider';
 import { useOperations } from '@/app/operations';
@@ -40,6 +40,8 @@ export function DataProvider({ children }: { readonly children: ReactNode }) {
     status, error, folders, shortcuts, settings, loadFolderShortcuts,
     readMediaAsset,
     moveHomeItem: async (placement) => { await moveHomeItem(db, placement); await refreshData(); },
+    reorderHomeTiles: async (orderedIds) => { await reorderHomeTiles(db, orderedIds); await refreshData(); },
+    reorderHomeWidgets: async (orderedWidgetIds) => { await reorderHomeWidgets(db, orderedWidgetIds); await refreshData(); },
     saveWidget: async (widget) => { await saveWidget(db, widget); await refreshData(); },
     updateWidgetHeight: async (id, height) => { await changeWidgetHeight(db, id, height); await refreshData(); },
     deleteWidget: async (id) => { await deleteWidget(db, id); await refreshData(); },
