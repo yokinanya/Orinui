@@ -31,12 +31,16 @@ export function ClockSettingsPanel() {
         onChange={(showSeconds) => save({ showSeconds })} />
       <SettingsSwitchField label="显示日期" checked={settings.clock.showDate}
         onChange={(showDate) => save({ showDate })} />
-      <SettingsChoiceField responsive label="日期格式" value={settings.clock.dateFormat} options={DATE_OPTIONS}
-        onChange={(dateFormat) => save({ dateFormat })} />
+      {settings.clock.showDate && (
+        <SettingsChoiceField responsive label="日期格式" value={settings.clock.dateFormat} options={DATE_OPTIONS}
+          onChange={(dateFormat) => save({ dateFormat })} />
+      )}
       <SettingsSwitchField label="显示星期" checked={settings.clock.showWeekday}
         onChange={(showWeekday) => save({ showWeekday })} />
-      <SettingsChoiceField responsive label="星期格式" value={settings.clock.weekdayFormat} options={WEEKDAY_OPTIONS}
-        onChange={(weekdayFormat) => save({ weekdayFormat })} />
+      {settings.clock.showWeekday && (
+        <SettingsChoiceField responsive label="星期格式" value={settings.clock.weekdayFormat} options={WEEKDAY_OPTIONS}
+          onChange={(weekdayFormat) => save({ weekdayFormat })} />
+      )}
     </FieldGroup>
   );
 }

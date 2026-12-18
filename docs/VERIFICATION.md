@@ -1,15 +1,15 @@
 # 验证记录
 
-更新：2026-12-14。本页统一维护最新检查、保留失败、用户确认与必要历史证据；不另设归档或截图目录。
+更新：2026-12-17。本页统一维护最新检查、保留失败、用户确认与必要历史证据；不另设归档或截图目录。
 
 ## 最新自动检查
 
 | 检查 | 结果 | 范围 |
 |---|---|---|
-| pnpm compile | 通过 | Phase 1（风格收敛 + 居中多列宫格 + 抽屉 + 纯赏图）+ Phase 2（本地 Live2D 模型加载层）全量源码 |
-| pnpm test | 80 文件 **976/976**，约 12.8 秒 | runner 强制整个测试进程 60 秒超时；含 `reorderHomeTiles`/`reorderHomeWidgets`、`live2d-zip` 与独立 `Live2DDatabase` 单测 |
-| pnpm build | 通过，首屏主 chunk `newtab` 为 `913.22 kB`，`Live2DStage`（`634.74 kB`）与 `vendor/live2dcubismcore.min.js`（`207.16 kB`）按需懒加载 | `.output/chrome-mv3`（总计 `2.89 MB`）；MV3 manifest 已含 `wasm-unsafe-eval` |
-| 浏览器套件 | 未在本轮运行（本机 Playwright Chrome 环境受限） | 须在真实扩展中验收 Live2D 模型导入/渲染/交互、多列宫格拖拽、抽屉与纯赏图模式 |
+| pnpm compile | 通过 | 布局与设置重分类批次（主舞台宫格约束、横向精简 Dock、小组件胶囊摘要与钉选常驻、设置 6 分区 + 侧栏底部关于）全量源码 |
+| pnpm test | 81 文件 **979/979**，约 9.5 秒 | runner 强制整个测试进程 60 秒超时；含书签抽屉文案断言更新与全部既有领域/存储/同步/UI 单测 |
+| pnpm build | 通过，首屏主 chunk `newtab` 为 `922.25 kB`，`Live2DPanel`（`5.07 kB`）、`Live2DStage`（`644.32 kB`）与 `vendor/live2dcubismcore.min.js`（`207.16 kB`）按需懒加载 | `.output/chrome-mv3`（总计 `2.93 MB`）；MV3 manifest 已含 `wasm-unsafe-eval` |
+| 浏览器套件 | 未在本轮运行 | 须在真实扩展中验收主页宫格比例、小组件胶囊摘要/钉选常驻、横向精简 Dock、设置 6 分区及 Live2D 交互 |
 
 完整套件在并行执行下另有主页待办勾选持久化与搜索引擎键盘切换两项不稳定，单独运行均通过；主机用例已用 repeat-each 复跑确认稳定。
 

@@ -39,7 +39,7 @@ test('设置面板内标题、提示与面板圆角保持同一层次', async ({
   await expect(panel).toBeVisible();
 
   const panelRadius = await radiusOf(page, '[data-slot="dialog-content"]');
-  for (const tab of ['外观', '布局', '搜索', '数据', '关于']) {
+  for (const tab of ['外观', '主页', '搜索', '收藏夹', 'Live2D', '数据']) {
     await page.getByRole('tab', { name: tab, exact: true }).click();
     const tabpanel = page.getByRole('tabpanel', { name: tab, exact: true });
     await expect(tabpanel).toBeVisible();
@@ -59,8 +59,8 @@ test('标题层级在同一面板内保持一致的强调程度', async ({ page 
   await page.setViewportSize(WIDE_VIEWPORT);
   await page.goto('/newtab.html');
   await page.getByRole('button', { name: '设置', exact: true }).click();
-  await page.getByRole('tab', { name: '布局', exact: true }).click();
-  const layout = page.getByRole('tabpanel', { name: '布局', exact: true });
+  await page.getByRole('tab', { name: '主页', exact: true }).click();
+  const layout = page.getByRole('tabpanel', { name: '主页', exact: true });
   const styles = await layout.locator('h3, h4').evaluateAll((nodes) => nodes.map((node) => {
     const style = getComputedStyle(node);
     return `${node.tagName}|${style.fontSize}|${style.fontWeight}`;

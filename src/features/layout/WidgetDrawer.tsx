@@ -15,9 +15,12 @@ import {
   CalendarIcon,
   GripVerticalIcon,
   ListTodoIcon,
+  PinIcon,
+  PinOffIcon,
   PlusIcon,
   SquarePenIcon,
   TimerIcon,
+  XIcon,
 } from 'lucide-react';
 
 import { useData } from '@/app/data-context';
@@ -29,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { EMPTY_HOME, homeKey, reconcileHome, type HomeWidget, type WidgetKind } from '@/domain/home';
 import { Widget } from '@/features/layout/Widget';
 import { notifyError } from '@/lib/notify';
@@ -48,14 +52,49 @@ const WIDGET_MENU_ITEMS: readonly { readonly kind: WidgetKind; readonly label: s
 interface WidgetDrawerProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
+  readonly pinned: boolean;
+  readonly onPinnedChange: (pinned: boolean) => void;
+  readonly zenMode: boolean;
   readonly onAddWidget: (kind: WidgetKind) => void;
 }
 
+function AddWidgetDropdown({ onAddWidget }: { readonly onAddWidget: (kind: WidgetKind) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button type="button" variant="secondary" size="sm" className="shrink-0 gap-1 rounded-full">
+            <PlusIcon className="size-3.5" />
+            添加
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-36">
+        {WIDGET_MENU_ITEMS.map(({ kind, label, Icon }) => (
+          <DropdownMenuItem key={kind} onClick={() => onAddWidget(kind)}>
+            <Icon />
+            {label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 /**
- * 小组件侧边抽屉：解耦于主页网站宫格，默认收起以把空间留给壁纸与未来 Live2D。
- * 支持直接拖拽排序、新增与删除，均在本地离线运行。
+ * 小组件侧边抽屉（支持一键钉选为右侧常驻浮栏）。
+ *
+ * - 未钉选：以模态抽屉按需呼出，平时把空间留给壁纸与 Live2D；
+ * - 已钉选：以无遮罩半透明浮栏常驻右侧，不影响主页点击；纯赏图模式下自动淡出隐藏。
  */
-export function WidgetDrawer({ open, onOpenChange, onAddWidget }: WidgetDrawerProps) {
+export function WidgetDrawer({
+  open,
+  onOpenChange,
+  pinned,
+  onPinnedChange,
+  zenMode,
+  onAddWidget,
+}: WidgetDrawerProps) {
   const { settings, folders, shortcuts, reorderHomeWidgets } = useData();
   const home = useMemo(
     () => reconcileHome({ home: settings.home ?? EMPTY_HOME, folders, shortcuts }),
@@ -87,6 +126,111 @@ export function WidgetDrawer({ open, onOpenChange, onAddWidget }: WidgetDrawerPr
     void reorderHomeWidgets(arrayMove(widgetIds, from, to)).catch(notifyError);
   };
 
+  const listBody = (
+    <div className="settings-panel-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      {orderedWidgets.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border/60 px-4 py-8 text-center">
+          <p className="m-0 text-sm text-muted-foreground">还没有添加小组件</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {WIDGET_MENU_ITEMS.map(({ kind, label, Icon }) => (
+              <Button
+                key={kind}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 rounded-full"
+                onClick={() => onAddWidget(kind)}
+              >
+                <Icon className="size-3.5" />
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis]}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext items={widgetIds} strategy={verticalListSortingStrategy}>
+            <div className="flex flex-col gap-3">
+              {orderedWidgets.map((widget) => (
+                <SortableWidgetItem key={widget.id} widget={widget} />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+    </div>
+  );
+
+  if (pinned) {
+    return (
+      <aside
+        aria-label="小组件常驻栏"
+        data-widget-drawer
+        data-widget-pinned="true"
+        className={cn(
+          'orin-surface-panel fixed top-4 right-4 bottom-20 z-30 flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border transition-all duration-200 md:top-6 md:right-6 md:bottom-22',
+          zenMode && 'pointer-events-none translate-x-4 opacity-0',
+        )}
+      >
+        <header className="flex items-center justify-between gap-2 border-b border-border/45 px-4 py-3.5">
+          <div className="min-w-0">
+            <h2 className="m-0 text-sm font-medium tracking-tight">小组件</h2>
+          </div>
+          <div className="flex items-center gap-1">
+            <AddWidgetDropdown onAddWidget={onAddWidget} />
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="取消钉选小组件"
+                    aria-pressed
+                    className="rounded-full text-primary"
+                    onClick={() => {
+                      onPinnedChange(false);
+                      onOpenChange(true);
+                    }}
+                  >
+                    <PinOffIcon className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">取消钉选</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="收起小组件"
+                    className="rounded-full text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      onPinnedChange(false);
+                      onOpenChange(false);
+                    }}
+                  >
+                    <XIcon className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">收起</TooltipContent>
+            </Tooltip>
+          </div>
+        </header>
+        {listBody}
+      </aside>
+    );
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -94,68 +238,38 @@ export function WidgetDrawer({ open, onOpenChange, onAddWidget }: WidgetDrawerPr
         className="orin-surface-panel flex w-[min(26rem,100vw)] flex-col gap-0 p-0 sm:max-w-[26rem]"
         data-widget-drawer
       >
-        <SheetHeader className="flex-row items-center justify-between gap-3 border-b border-border/45 py-4 pr-14 pl-5">
+        <SheetHeader className="flex-row items-center justify-between gap-2 border-b border-border/45 py-4 pr-14 pl-5">
           <div className="min-w-0">
             <SheetTitle className="text-base font-medium">小组件</SheetTitle>
-            <SheetDescription className="text-xs">纯本地离线运行，随时呼出或收起。</SheetDescription>
+            <SheetDescription className="text-xs">纯本地离线运行，可钉选常驻右侧。</SheetDescription>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button type="button" variant="secondary" size="sm" className="shrink-0 gap-1 rounded-full">
-                  <PlusIcon className="size-3.5" />
-                  添加
-                </Button>
-              }
-            />
-            <DropdownMenuContent align="end" className="w-36">
-              {WIDGET_MENU_ITEMS.map(({ kind, label, Icon }) => (
-                <DropdownMenuItem key={kind} onClick={() => onAddWidget(kind)}>
-                  <Icon />
-                  {label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="钉选小组件到右侧"
+                    aria-pressed={false}
+                    className="rounded-full text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      onPinnedChange(true);
+                      onOpenChange(false);
+                    }}
+                  >
+                    <PinIcon className="size-3.5" />
+                  </Button>
+                }
+              />
+              <TooltipContent side="bottom">钉选常驻右侧</TooltipContent>
+            </Tooltip>
+            <AddWidgetDropdown onAddWidget={onAddWidget} />
+          </div>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          {orderedWidgets.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border/60 px-4 py-8 text-center">
-              <p className="m-0 text-sm text-muted-foreground">还没有添加小组件</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {WIDGET_MENU_ITEMS.map(({ kind, label, Icon }) => (
-                  <Button
-                    key={kind}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="gap-1.5 rounded-full"
-                    onClick={() => onAddWidget(kind)}
-                  >
-                    <Icon className="size-3.5" />
-                    {label}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              modifiers={[restrictToVerticalAxis]}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext items={widgetIds} strategy={verticalListSortingStrategy}>
-                <div className="flex flex-col gap-3">
-                  {orderedWidgets.map((widget) => (
-                    <SortableWidgetItem key={widget.id} widget={widget} />
-                  ))}
-                </div>
-              </SortableContext>
-            </DndContext>
-          )}
-        </div>
+        {listBody}
       </SheetContent>
     </Sheet>
   );

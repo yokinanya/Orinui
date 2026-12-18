@@ -5,7 +5,7 @@ for (const width of [1440, 900]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/newtab.html');
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    for (const name of ['布局', '外观', '搜索', '数据']) {
+    for (const name of ['主页', '外观', '搜索', 'Live2D', '数据']) {
       await page.getByRole('tab', { name, exact: true }).click();
       const panel = page.getByRole('tabpanel', { name, exact: true });
       const grid = panel.locator('.settings-columns');

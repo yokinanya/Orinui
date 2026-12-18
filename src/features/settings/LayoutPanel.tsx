@@ -40,7 +40,7 @@ function LayoutSection({ id, title, children }: { readonly id: string; readonly 
 
 /** 居中主舞台尺寸、宫格列数与模块显隐；小组件与收藏夹独立收在右下角抽屉。 */
 function PageSettings() {
-  const { settings, updateLayout } = useData();
+  const { settings, updateLayout, resetLayout } = useData();
   const { layout } = settings;
   const update = (patch: Partial<LayoutConfig>) => void updateLayout(patch).catch(notifyError);
 
@@ -52,7 +52,7 @@ function PageSettings() {
   };
 
   return (
-    <LayoutSection id="layout-page-heading" title="主页">
+    <LayoutSection id="layout-page-heading" title="宫格与模块">
       <FieldGroup className="gap-4">
         <SettingsChoiceField
           responsive
@@ -65,7 +65,7 @@ function PageSettings() {
           onChange={(pageWidth) => update({ pageWidth })} />
         <SettingsChoiceField responsive label="区域间距" value={layout.regionSpacing} options={GAP_OPTIONS}
           onChange={(regionSpacing) => update({ regionSpacing })} />
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="flex flex-col gap-1 border-t border-border/45 pt-3">
           {STAGE_SLOTS.map(({ id, label }) => (
             <SettingsSwitchField
               key={id}
@@ -74,6 +74,12 @@ function PageSettings() {
               onChange={(checked) => toggleSlot(id, checked)}
             />
           ))}
+        </div>
+        <div className="border-t border-border/45 pt-3">
+          <Button type="button" variant="outline" size="sm"
+            onClick={() => void resetLayout().catch(notifyError)}>
+            恢复默认布局
+          </Button>
         </div>
       </FieldGroup>
     </LayoutSection>
@@ -95,18 +101,22 @@ function WebsiteSettings() {
 }
 
 export function LayoutPanel() {
-  const { resetLayout } = useData();
+  const { settings } = useData();
+  const clockHidden = settings.layout.hidden.includes('clock');
   return (
     <div className="settings-columns settings-layout-columns grid items-start gap-4 pb-2">
       <div className="flex min-w-0 flex-col gap-4">
         <PageSettings />
-        <Button type="button" variant="outline" size="sm" className="self-start"
-          onClick={() => void resetLayout().catch(notifyError)}>
-          恢复默认布局
-        </Button>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
-        <LayoutSection id="layout-clock-heading" title="时钟"><ClockSettingsPanel /></LayoutSection>
+        <SettingsSection
+          title="时钟"
+          description={clockHidden ? '主页当前已隐藏时钟，开启「显示时钟」后生效。' : undefined}
+        >
+          <div id="layout-clock-heading" className={clockHidden ? 'w-full min-w-0 opacity-65' : 'w-full min-w-0'}>
+            <ClockSettingsPanel />
+          </div>
+        </SettingsSection>
         <WebsiteSettings />
       </div>
     </div>

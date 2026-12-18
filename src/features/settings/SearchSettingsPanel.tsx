@@ -45,10 +45,9 @@ function SearchSettingsHome({ onManage, managementTrigger }: {
     <div className="settings-columns grid min-w-0 items-start gap-4">
       <div className="flex min-w-0 flex-col gap-4">
         <SettingsSection title="搜索框"><SearchBoxSettings /></SettingsSection>
-        <SettingsSection title="结果内容"><SearchResultsSettings /></SettingsSection>
+        <SettingsSection title="搜索行为"><SearchBehaviorSettings /></SettingsSection>
       </div>
       <div className="flex min-w-0 flex-col gap-4">
-        <SettingsSection title="搜索行为"><SearchBehaviorSettings /></SettingsSection>
         <SettingsSection title="搜索引擎" description="输入时仅搜索本地网站和文件夹。">
           <EngineSelection engines={settings.search.customEngines} overrides={settings.search.customization.engineOverrides}
             selected={settings.search.defaultEngineId}
@@ -57,6 +56,7 @@ function SearchSettingsHome({ onManage, managementTrigger }: {
             管理搜索引擎<ArrowRight data-icon="inline-end" />
           </Button>
         </SettingsSection>
+        <SettingsSection title="结果内容"><SearchResultsSettings /></SettingsSection>
       </div>
     </div>
   );

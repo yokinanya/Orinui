@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Images } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
 import { BackgroundTypePicker, BACKGROUND_OPTIONS, type BackgroundChoice } from '@/features/settings/BackgroundTypePicker';
 import type { Background, GradientBackground } from '@/domain/appearance';
 import { ColorPicker } from '@/features/appearance/ColorPicker';
@@ -30,12 +30,22 @@ function GradientFields({ background, onChange }: { readonly background: Gradien
       <ColorField id="gradient-from" label="起始颜色" value={background.from} onChange={(from) => onChange({ ...background, from })} />
       <ColorField id="gradient-to" label="结束颜色" value={background.to} onChange={(to) => onChange({ ...background, to })} />
       <Field>
-        <FieldLabel htmlFor="gradient-angle">方向（度）</FieldLabel>
-        <Input id="gradient-angle" type="number" min={0} max={FULL_TURN_DEGREES} value={background.angle}
-          onChange={(event) => {
-            if (event.target.value === '') return;
-            onChange({ ...background, angle: event.target.valueAsNumber });
-          }} />
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <FieldLabel htmlFor="gradient-angle">方向</FieldLabel>
+          <span className="text-xs text-muted-foreground tabular-nums">{background.angle}°</span>
+        </div>
+        <Slider
+          id="gradient-angle"
+          aria-label="方向（度）"
+          min={0}
+          max={FULL_TURN_DEGREES}
+          step={5}
+          value={[background.angle]}
+          onValueChange={(values) => {
+            const next = Array.isArray(values) ? values[0] : values;
+            if (typeof next === 'number') onChange({ ...background, angle: next });
+          }}
+        />
       </Field>
     </FieldGroup>
   );

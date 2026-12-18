@@ -140,6 +140,25 @@ export function FolderDialog({ folder, open, onOpenChange }: FolderDialogProps) 
     else navigate(target, current.id);
   };
 
+  useEffect(() => {
+    if (!open || !current || current.parentId === null || createFolderOpen || shortcutFormOpen || action !== null) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      const inEditable = target instanceof HTMLElement
+        && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+      if (inEditable) return;
+      const isAltBack = event.altKey && event.key === 'ArrowLeft';
+      const isBackspace = !event.altKey && !event.ctrlKey && !event.metaKey && event.key === 'Backspace';
+      if (!isAltBack && !isBackspace) return;
+      event.preventDefault();
+      const ancestor = nearestExtantAncestor(folders, current, lastTrailRef.current);
+      if (ancestor === null) onOpenChange(false);
+      else navigate(ancestor, current.id);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, current, folders, createFolderOpen, shortcutFormOpen, action, onOpenChange]);
+
   const openCreate = () => { setTarget(null); setShortcutFormOpen(true); };
   const openEdit = (shortcut: Shortcut) => { setTarget(shortcut); setShortcutFormOpen(true); };
   const closeAction = () => setAction(null);
@@ -179,7 +198,7 @@ export function FolderDialog({ folder, open, onOpenChange }: FolderDialogProps) 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="gap-4 sm:max-w-3xl" data-folder-dialog data-folder-level={current.id}
+        <DialogContent className="orin-surface-panel gap-4 rounded-2xl sm:max-w-3xl" data-folder-dialog data-folder-level={current.id}
           data-folder-state={state.status}>
           <DialogHeader>
             {/* 标题保持当前层名称；悬停补齐从主页起的完整路径，和面包屑一致。 */}

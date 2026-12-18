@@ -1252,7 +1252,7 @@ describe('设置分区顺序与接线', () => {
     const html = renderPanel(snapshot({ status: 'disabled', enabled: false, permission: 'unknown' }));
     const explanation = html.indexOf('权限与隐私说明');
     const enableSwitch = html.indexOf('role="switch"');
-    const mode = html.indexOf('主页模式');
+    const mode = html.indexOf('抽屉模式');
     const search = html.indexOf('在搜索中显示浏览器收藏夹');
     const hidden = html.indexOf('完整收藏夹树与隐藏规则');
     const cache = html.indexOf('aria-label="本机缓存"');
@@ -1285,12 +1285,12 @@ describe('设置分区顺序与接线', () => {
     expect(html).toContain('关闭功能或撤销权限会立即清除本机缓存');
   });
 
-  it('区域排序与显隐只在布局分区，书签设置不重复提供区域开关', () => {
+  it('书签通过右侧抽屉呼出，书签设置不重复提供主页区域开关', () => {
     const html = renderPanel(snapshot({
       roots: [root({ nodeId: '1', title: '书签栏', children: [FOLDER_NODE] })],
     }));
     expect(html).not.toContain('在主页显示浏览器收藏夹区域');
-    expect(html).toContain('区域顺序与显隐只在「布局」分区调整');
+    expect(html).toContain('右下角胶囊栏或画布右键菜单随时呼出收藏夹抽屉');
     // 只保留功能开关与搜索开关两个 switch，不再有第三个区域显隐开关。
     expect(html.match(/role="switch"/g)?.length).toBe(2);
     expect(html).toContain('在搜索中显示浏览器收藏夹');

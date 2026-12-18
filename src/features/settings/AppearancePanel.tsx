@@ -3,7 +3,6 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackgroundPanel } from '@/features/settings/BackgroundPanel';
 import { DynamicColorPanel } from '@/features/settings/DynamicColorPanel';
-import { Live2DPanel } from '@/features/settings/Live2DPanel';
 import { SettingsSection } from '@/features/settings/SettingsSection';
 import { ThemePanel } from '@/features/settings/ThemePanel';
 import { WallpaperLibrary } from '@/features/settings/WallpaperLibrary';
@@ -61,7 +60,6 @@ function AppearanceHome({ trigger, onOpen, returning }: {
       </div>
       <div className="flex min-w-0 flex-col gap-4">
         <SettingsSection title="界面配色"><DynamicColorPanel /></SettingsSection>
-        <SettingsSection title="Live2D 模型"><Live2DPanel /></SettingsSection>
       </div>
     </div>
   );

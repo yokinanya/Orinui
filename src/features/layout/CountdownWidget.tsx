@@ -80,13 +80,21 @@ export function CountdownWidget({ widget, onSave }: {
     );
   }
 
+  const beginEdit = () => {
+    setTitle(config.title);
+    setTargetDate(config.targetDate);
+    setConfiguring(true);
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">
       <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-medium text-foreground" title={config.title}>{config.title || '倒数日'}</p>
+        <button type="button" onClick={beginEdit} title={`${config.title || '倒数日'}（点击编辑）`}
+          className="min-w-0 truncate text-left text-sm font-medium text-foreground hover:text-primary">
+          {config.title || '倒数日'}
+        </button>
         <Button type="button" size="icon-xs" variant="ghost" aria-label="编辑倒数日"
-          className="shrink-0 text-muted-foreground hover:text-foreground"
-          onClick={() => { setTitle(config.title); setTargetDate(config.targetDate); setConfiguring(true); }}>
+          className="shrink-0 text-muted-foreground hover:text-foreground" onClick={beginEdit}>
           <PencilIcon className="size-3.5" />
         </Button>
       </div>
@@ -99,7 +107,10 @@ export function CountdownWidget({ widget, onSave }: {
           </>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground tabular-nums">{config.targetDate}</p>
+      <button type="button" onClick={beginEdit} title="点击修改目标日期"
+        className="self-start text-[11px] text-muted-foreground tabular-nums hover:text-foreground">
+        {config.targetDate}
+      </button>
     </div>
   );
 }

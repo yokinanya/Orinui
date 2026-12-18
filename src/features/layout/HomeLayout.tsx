@@ -8,6 +8,7 @@ import { Clock } from '@/features/clock/Clock';
 import { SearchField } from '@/features/search/SearchField';
 import { ShortcutsRegion } from '@/features/shortcuts/ShortcutsRegion';
 import { PAGE_WIDTH_CLASSES, REGION_SPACING_CLASSES, SEARCH_WIDTH_CLASSES } from '@/features/layout/layout-classes';
+import { WidgetGlanceBar } from '@/features/layout/WidgetGlanceBar';
 import { cn } from '@/lib/utils';
 
 const HOME_STAGE_SLOTS = ['clock', 'search', 'shortcuts'] as const;
@@ -21,6 +22,8 @@ export interface HomeLayoutRenderInput {
   readonly messages: ReactNode;
   readonly restoreContent: () => void;
   readonly pendingHomeItem: string | null;
+  readonly widgetsPinned: boolean;
+  readonly onOpenWidgets: () => void;
 }
 
 function AllHiddenMessage({ visible, restoreContent }: {
@@ -47,6 +50,8 @@ export function renderHomeLayout(input: HomeLayoutRenderInput) {
   const spacing = REGION_SPACING_CLASSES[input.layout.regionSpacing];
   const widthClass = PAGE_WIDTH_CLASSES[input.layout.pageWidth];
 
+  const showClock = visible.includes('clock');
+
   return (
     <div
       data-layout-container
@@ -54,11 +59,15 @@ export function renderHomeLayout(input: HomeLayoutRenderInput) {
     >
       {input.messages}
       <AllHiddenMessage visible={visible} restoreContent={input.restoreContent} />
+      {!showClock && (
+        <WidgetGlanceBar hidden={input.widgetsPinned} onOpenWidgets={input.onOpenWidgets} />
+      )}
       {visible.map((slot) => {
         if (slot === 'clock') {
           return (
-            <div key={slot} data-layout-region={slot} className="w-full">
+            <div key={slot} data-layout-region={slot} className="flex w-full flex-col items-center gap-3.5">
               <Clock alignment="center" />
+              <WidgetGlanceBar hidden={input.widgetsPinned} onOpenWidgets={input.onOpenWidgets} />
             </div>
           );
         }

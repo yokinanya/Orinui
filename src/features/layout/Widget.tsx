@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Trash2Icon } from 'lucide-react';
 import { useData } from '@/app/data-context';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,11 @@ import { CountdownWidget } from './CountdownWidget';
 import { PomodoroWidget } from './PomodoroWidget';
 import { TodoWidget } from './TodoWidget';
 import { useWidgetDraft, useUnsavedWarning } from './use-widget-draft';
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from '@/components/ui/alert-dialog';
 import type { HomeWidget, WidgetKind } from '@/domain/home';
 import { notifyError } from '@/lib/notify';
+
+/** 高危删除按钮二次确认自动复原时长（3 秒）。 */
+const DELETE_CONFIRM_MS = 3000;
 
 export const WIDGET_LABELS: Record<WidgetKind, string> = {
   note: '便签',
@@ -26,17 +28,23 @@ export function Widget({ widget, dragHandle }: {
 }) {
   const { saveWidget, deleteWidget } = useData();
   const state = useWidgetDraft(widget, saveWidget);
-  const [deleting, setDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [pending, setPending] = useState(false);
   const isDraftWidget = widget.kind === 'note' || widget.kind === 'todo';
   useUnsavedWarning(isDraftWidget && (state.dirty || state.saving || Boolean(state.error)));
+
+  useEffect(() => {
+    if (!confirmingDelete || pending) return;
+    const timer = window.setTimeout(() => setConfirmingDelete(false), DELETE_CONFIRM_MS);
+    return () => window.clearTimeout(timer);
+  }, [confirmingDelete, pending]);
 
   const remove = async () => {
     setPending(true);
     try {
       if (isDraftWidget) await state.draft.flush();
       await deleteWidget(widget.id);
-      setDeleting(false);
+      setConfirmingDelete(false);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -56,18 +64,32 @@ export function Widget({ widget, dragHandle }: {
           {dragHandle}
           <span className="text-xs font-medium tracking-wide text-muted-foreground">{label}</span>
         </div>
-        <Button
-          type="button"
-          size="icon-xs"
-          variant="ghost"
-          aria-label={`删除${label}`}
-          title={`删除${label}`}
-          className="text-muted-foreground opacity-60 transition-opacity hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
-          onPointerDown={isDraftWidget ? state.flush : undefined}
-          onClick={() => setDeleting(true)}
-        >
-          <Trash2Icon className="size-3.5" />
-        </Button>
+        {confirmingDelete ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={pending}
+            aria-label={`确认删除${label}`}
+            className="h-6 rounded-full px-2.5 text-[11px]"
+            onClick={() => void remove()}
+          >
+            {pending ? '删除中…' : '确认删除'}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-label={`删除${label}`}
+            title={`删除${label}`}
+            className="text-muted-foreground opacity-60 transition-opacity hover:text-destructive group-hover:opacity-100 focus-visible:opacity-100"
+            onPointerDown={isDraftWidget ? state.flush : undefined}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <Trash2Icon className="size-3.5" />
+          </Button>
+        )}
       </header>
 
       {widget.kind === 'note' ? (
@@ -101,19 +123,6 @@ export function Widget({ widget, dragHandle }: {
           ) : state.saving ? '保存中…' : state.dirty ? '未保存' : null}
         </div>
       )}
-
-      <AlertDialog open={deleting} onOpenChange={(open) => { if (!pending) setDeleting(open); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>删除小组件？</AlertDialogTitle>
-            <AlertDialogDescription>此小组件及其中全部内容将被删除，无法撤销；启用同步时也会同步删除。</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => setDeleting(false)}>取消</Button>
-            <Button variant="destructive" disabled={pending} onClick={() => void remove()}>确认删除</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </section>
   );
 }

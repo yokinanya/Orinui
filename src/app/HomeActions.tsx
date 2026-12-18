@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookmarkIcon, EyeIcon, EyeOffIcon, ImagesIcon, LayoutGridIcon, Settings } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { BookmarkIcon, EyeIcon, LayoutGridIcon, Settings } from 'lucide-react';
 
 import { HomeAddMenu } from '@/app/HomeAddMenu';
 import { useBookmarks } from '@/app/bookmark-context';
@@ -17,7 +17,6 @@ import { FolderDialog } from '@/features/folders/FolderDialog';
 import { WidgetDrawer } from '@/features/layout/WidgetDrawer';
 import { SettingsPanel } from '@/features/settings/SettingsPanel';
 import { ShortcutFormDialog } from '@/features/shortcuts/ShortcutFormDialog';
-import { notifyError } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 
 interface HomeActionsProps {
@@ -27,8 +26,18 @@ interface HomeActionsProps {
   readonly onAddWidget: (kind: HomeWidget['kind']) => void;
   readonly widgetsOpen: boolean;
   readonly onWidgetsOpenChange: (open: boolean) => void;
+  readonly widgetsPinned: boolean;
+  readonly onWidgetsPinnedChange: (pinned: boolean) => void;
+  readonly bookmarksOpen: boolean;
+  readonly onBookmarksOpenChange: (open: boolean) => void;
   readonly zenMode: boolean;
   readonly onZenModeChange: (zen: boolean) => void;
+  readonly settingsOpen: boolean;
+  readonly onSettingsOpenChange: (open: boolean) => void;
+  readonly creating: boolean;
+  readonly onCreatingChange: (open: boolean) => void;
+  readonly addingWebsite: boolean;
+  readonly onAddingWebsiteChange: (open: boolean) => void;
 }
 
 interface OpenFolderState {
@@ -66,10 +75,11 @@ function MissingFolderDialog({ open, onClose }: { readonly open: boolean; readon
 }
 
 /**
- * 右下角聚合胶囊 Dock 与主页弹层/抽屉宿主。
+ * 右下角精简横向胶囊 Dock 与主页弹层/抽屉宿主。
  *
- * - 常规态：动态播放控制、添加、小组件抽屉、收藏夹抽屉（开启时）、下一张壁纸（多壁纸时）、纯赏图、任务状态、设置；
- * - 纯赏图态（Zen Mode）：收敛为极低存在感的恢复与赏图控制，不打扰壁纸与未来 Live2D 展示。
+ * - 常规态仅保留高频与带状态入口（添加、小组件、收藏夹、动态播放、任务中心、设置）；
+ *   切换下一张壁纸与进入纯赏图已由画布右键菜单及双击空白处承担，避免按钮重复堆砌；
+ * - 纯赏图态（Zen Mode）收敛为极淡的退出恢复按钮，不遮挡壁纸与 Live2D。
  */
 export function HomeActions({
   canAddContent,
@@ -78,16 +88,21 @@ export function HomeActions({
   onAddWidget,
   widgetsOpen,
   onWidgetsOpenChange,
+  widgetsPinned,
+  onWidgetsPinnedChange,
+  bookmarksOpen,
+  onBookmarksOpenChange,
   zenMode,
   onZenModeChange,
+  settingsOpen,
+  onSettingsOpenChange,
+  creating,
+  onCreatingChange,
+  addingWebsite,
+  onAddingWebsiteChange,
 }: HomeActionsProps) {
-  const { folders, status, settings, listBackgroundAssets, activateBackgroundAsset } = useData();
+  const { folders, status, settings } = useData();
   const bookmarks = useBookmarks();
-  const [creating, setCreating] = useState(false);
-  const [addingWebsite, setAddingWebsite] = useState(false);
-  const [bookmarksOpen, setBookmarksOpen] = useState(false);
-  const [wallpaperCount, setWallpaperCount] = useState(0);
-  const [switchingWallpaper, setSwitchingWallpaper] = useState(false);
   const lastKnownFolderRef = useRef<Folder | null>(null);
 
   const requested = resolveOpenFolder(folders, openFolderId, lastKnownFolderRef.current);
@@ -100,34 +115,6 @@ export function HomeActions({
     if (live) lastKnownFolderRef.current = live;
   }, [folders, openFolderId]);
 
-  useEffect(() => {
-    if (status !== 'ready') return;
-    let active = true;
-    void listBackgroundAssets()
-      .then((assets) => { if (active) setWallpaperCount(assets.length); })
-      .catch(() => { if (active) setWallpaperCount(0); });
-    return () => { active = false; };
-  }, [status, settings.appearance.background, listBackgroundAssets]);
-
-  const cycleWallpaper = useCallback(async () => {
-    if (switchingWallpaper) return;
-    setSwitchingWallpaper(true);
-    try {
-      const assets = await listBackgroundAssets();
-      setWallpaperCount(assets.length);
-      if (assets.length < 2) return;
-      const bg = settings.appearance.background;
-      const currentId = bg.kind === 'photo' || bg.kind === 'motion' ? bg.assetId : null;
-      const currentIndex = currentId ? assets.findIndex((asset) => asset.id === currentId) : -1;
-      const next = assets[(currentIndex + 1) % assets.length];
-      if (next) await activateBackgroundAsset(next.id);
-    } catch (error) {
-      notifyError(error);
-    } finally {
-      setSwitchingWallpaper(false);
-    }
-  }, [switchingWallpaper, listBackgroundAssets, settings.appearance.background, activateBackgroundAsset]);
-
   const closeFolder = () => {
     lastKnownFolderRef.current = null;
     onOpenFolder(null);
@@ -135,18 +122,28 @@ export function HomeActions({
 
   const widgetCount = settings.home?.widgets.length ?? 0;
   const bookmarksEnabled = bookmarks !== null && bookmarks.snapshot.status !== 'disabled';
+  const widgetsActive = widgetsPinned || widgetsOpen;
 
-  const zenButton = (
+  const toggleWidgets = () => {
+    if (widgetsPinned) {
+      onWidgetsPinnedChange(false);
+      onWidgetsOpenChange(false);
+    } else {
+      onWidgetsOpenChange(!widgetsOpen);
+    }
+  };
+
+  const exitZenButton = (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      aria-label={zenMode ? '退出纯赏图' : '纯赏图模式'}
-      aria-pressed={zenMode}
-      onClick={() => onZenModeChange(!zenMode)}
+      aria-label="退出纯赏图"
+      aria-pressed
+      onClick={() => onZenModeChange(false)}
       className="home-readable-control home-readable-focus rounded-full"
     >
-      {zenMode ? <EyeIcon /> : <EyeOffIcon />}
+      <EyeIcon />
     </Button>
   );
 
@@ -155,10 +152,13 @@ export function HomeActions({
       type="button"
       variant="ghost"
       size="icon"
-      aria-label="打开小组件"
-      aria-pressed={widgetsOpen}
-      onClick={() => onWidgetsOpenChange(!widgetsOpen)}
-      className="home-readable-control home-readable-focus relative rounded-full"
+      aria-label={widgetsActive ? '收起小组件' : '打开小组件'}
+      aria-pressed={widgetsActive}
+      onClick={toggleWidgets}
+      className={cn(
+        'home-readable-control home-readable-focus relative rounded-full',
+        widgetsActive && 'text-primary',
+      )}
     >
       <LayoutGridIcon />
       {widgetCount > 0 && (
@@ -179,71 +179,61 @@ export function HomeActions({
       size="icon"
       aria-label="打开浏览器收藏夹"
       aria-pressed={bookmarksOpen}
-      onClick={() => setBookmarksOpen(!bookmarksOpen)}
-      className="home-readable-control home-readable-focus rounded-full"
+      onClick={() => onBookmarksOpenChange(!bookmarksOpen)}
+      className={cn(
+        'home-readable-control home-readable-focus rounded-full',
+        bookmarksOpen && 'text-primary',
+      )}
     >
       <BookmarkIcon />
     </Button>
   );
 
-  const nextWallpaperButton = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      disabled={switchingWallpaper}
-      aria-label="切换下一张壁纸"
-      onClick={() => void cycleWallpaper()}
-      className="home-readable-control home-readable-focus rounded-full"
-    >
-      <ImagesIcon />
-    </Button>
-  );
+  const hasContentGroup = !zenMode && (canAddContent || status === 'ready' || bookmarksEnabled);
 
   return (
     <>
       <div
         className={cn(
-          'orin-surface-dock fixed right-4 bottom-4 z-40 flex flex-col items-center gap-1 rounded-full p-1.5 transition-opacity duration-200 md:right-6 md:bottom-6',
+          'orin-surface-dock fixed right-4 bottom-4 z-40 flex flex-row items-center gap-1 rounded-full px-1.5 py-1.5 transition-opacity duration-200 md:right-6 md:bottom-6',
           zenMode && 'opacity-35 hover:opacity-100 focus-within:opacity-100',
         )}
         data-home-actions
       >
-        <MotionPlaybackButton compact />
         {!zenMode && canAddContent && (
           <HomeAddMenu
-            onWebsite={() => setAddingWebsite(true)}
-            onFolder={() => setCreating(true)}
+            onWebsite={() => onAddingWebsiteChange(true)}
+            onFolder={() => onCreatingChange(true)}
             onWidget={onAddWidget}
           />
         )}
         {!zenMode && status === 'ready' && (
           <Tooltip>
             <TooltipTrigger render={widgetsButton} />
-            <TooltipContent side="left">小组件{widgetCount > 0 ? `（${widgetCount}）` : ''}</TooltipContent>
+            <TooltipContent side="top">
+              {widgetsPinned ? '小组件（已钉选，点击收起）' : `小组件${widgetCount > 0 ? `（${widgetCount}）` : ''}`}
+            </TooltipContent>
           </Tooltip>
         )}
         {!zenMode && bookmarksEnabled && (
           <Tooltip>
             <TooltipTrigger render={bookmarksButton} />
-            <TooltipContent side="left">浏览器收藏夹</TooltipContent>
+            <TooltipContent side="top">浏览器收藏夹</TooltipContent>
           </Tooltip>
         )}
-        {wallpaperCount >= 2 && (
+        {hasContentGroup && <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border/55" />}
+        <MotionPlaybackButton compact />
+        {zenMode && status === 'ready' && (
           <Tooltip>
-            <TooltipTrigger render={nextWallpaperButton} />
-            <TooltipContent side="left">下一张壁纸</TooltipContent>
-          </Tooltip>
-        )}
-        {status === 'ready' && (
-          <Tooltip>
-            <TooltipTrigger render={zenButton} />
-            <TooltipContent side="left">{zenMode ? '退出纯赏图（Esc）' : '纯赏图模式'}</TooltipContent>
+            <TooltipTrigger render={exitZenButton} />
+            <TooltipContent side="top">退出纯赏图（Esc）</TooltipContent>
           </Tooltip>
         )}
         {!zenMode && <OperationCenterButton />}
         {!zenMode && (
           <SettingsPanel
+            open={settingsOpen}
+            onOpenChange={onSettingsOpenChange}
             trigger={
               <Button variant="ghost" size="icon" aria-label="设置" className="home-readable-control home-readable-focus rounded-full">
                 <Settings />
@@ -253,11 +243,18 @@ export function HomeActions({
         )}
       </div>
 
-      <CreateFolderDialog open={creating && canAddContent} onOpenChange={(next) => { if (!next || !canAddContent) setCreating(false); }} />
-      <ShortcutFormDialog open={addingWebsite && canAddContent} onOpenChange={(next) => { if (!next || !canAddContent) setAddingWebsite(false); }} folderId={null} />
-      <WidgetDrawer open={widgetsOpen} onOpenChange={onWidgetsOpenChange} onAddWidget={onAddWidget} />
+      <CreateFolderDialog open={creating && canAddContent} onOpenChange={(next) => { if (!next || !canAddContent) onCreatingChange(false); }} />
+      <ShortcutFormDialog open={addingWebsite && canAddContent} onOpenChange={(next) => { if (!next || !canAddContent) onAddingWebsiteChange(false); }} folderId={null} />
+      <WidgetDrawer
+        open={widgetsOpen}
+        onOpenChange={onWidgetsOpenChange}
+        pinned={widgetsPinned}
+        onPinnedChange={onWidgetsPinnedChange}
+        zenMode={zenMode}
+        onAddWidget={onAddWidget}
+      />
       {bookmarksEnabled && bookmarks && (
-        <BookmarkDrawer open={bookmarksOpen} onOpenChange={setBookmarksOpen} bookmarks={bookmarks} />
+        <BookmarkDrawer open={bookmarksOpen} onOpenChange={onBookmarksOpenChange} bookmarks={bookmarks} />
       )}
       {requested.folder && (
         <FolderDialog key={requested.folder.id} folder={requested.folder} open onOpenChange={(next) => { if (!next) closeFolder(); }} />

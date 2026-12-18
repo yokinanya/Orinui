@@ -1,4 +1,6 @@
 import type { CSSProperties, FormEvent, MutableRefObject, RefObject } from 'react';
+import { XIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import type { SearchCustomization } from '@/domain/search-customization';
 import type { BuiltInEngineOverrides, SearchEngine } from '@/domain/search-engines';
@@ -62,6 +64,16 @@ export function SearchForm(input: SearchFormProps) {
         className="home-readable-ink h-12 pr-1 text-base text-glass-foreground placeholder:text-glass-foreground-muted md:text-base" />
       <InputGroupAddon className="pl-2"><SearchEnginePicker engineId={input.engineId}
         engines={input.engines} overrides={input.engineOverrides} setDefaultEngine={input.setDefaultEngine} /></InputGroupAddon>
+      {input.query.length > 0 && (
+        <InputGroupAddon align="inline-end" className="pr-1.5">
+          <Button type="button" variant="ghost" size="icon-xs" aria-label="清空搜索内容" title="清空搜索内容"
+            className="rounded-full text-muted-foreground hover:text-foreground"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => { input.onChange(''); input.inputRef.current?.focus(); }}>
+            <XIcon className="size-3.5" />
+          </Button>
+        </InputGroupAddon>
+      )}
     </InputGroup>
     {input.showing && <SearchSuggestionList input={input} />}
   </form>;

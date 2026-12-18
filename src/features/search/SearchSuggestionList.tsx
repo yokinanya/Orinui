@@ -41,7 +41,9 @@ export function SearchSuggestionList({ input }: { readonly input: SearchFormProp
         {(index === 0 || input.suggestions[index - 1]!.section !== item.section) &&
           <div role="presentation" className="px-3 pt-2 pb-1 text-xs text-muted-foreground">{SECTION_NAMES[item.section]}</div>}
         <button id={`search-option-${item.id}`} type="button" role="option" aria-selected={index === input.activeIndex}
-          disabled={item.kind === 'status'} onMouseDown={(event) => event.preventDefault()} onClick={() => input.execute(item)}
+          disabled={item.kind === 'status'} onMouseDown={(event) => event.preventDefault()}
+          onMouseEnter={() => { if (item.kind !== 'status') input.select(item.id); }}
+          onClick={() => input.execute(item)}
           className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none aria-selected:bg-accent aria-selected:text-accent-foreground disabled:opacity-60">
           <ResultContent item={item} />
         </button>

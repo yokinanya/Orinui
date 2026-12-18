@@ -100,6 +100,8 @@ export function PomodoroWidget({ widget, onSave }: {
   }
 
   const progress = totalSeconds > 0 ? Math.min(100, Math.max(0, ((totalSeconds - remaining) / totalSeconds) * 100)) : 0;
+  const finished = remaining === 0;
+  const nextPhase = phase === 'focus' ? 'break' : 'focus';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-2">
@@ -129,6 +131,15 @@ export function PomodoroWidget({ widget, onSave }: {
           </Button>
         </div>
       </div>
+      {finished && (
+        <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-primary/10 px-2.5 py-1 text-[11px] text-primary">
+          <span>{phase === 'focus' ? '专注完成' : '休息结束'}</span>
+          <Button type="button" size="sm" variant="ghost" className="h-5 px-1.5 text-[11px] text-primary hover:text-primary"
+            onClick={() => { switchPhase(nextPhase); setRunning(true); }}>
+            {phase === 'focus' ? '开始休息' : '开始专注'}
+          </Button>
+        </div>
+      )}
       <div className="h-1 w-full overflow-hidden rounded-full bg-muted/70">
         <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progress}%` }} />
       </div>

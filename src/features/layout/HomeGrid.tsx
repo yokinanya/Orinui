@@ -27,7 +27,7 @@ import type { Folder } from '@/domain/folder';
 import { EMPTY_HOME, homeKey, reconcileHome } from '@/domain/home';
 import type { LayoutConfig } from '@/domain/layout';
 import type { Shortcut } from '@/domain/shortcut';
-import { FolderContextMenu } from '@/features/folders/FolderActionsMenu';
+import { FolderActionsButton, FolderContextMenu } from '@/features/folders/FolderActionsMenu';
 import { FolderTile } from '@/features/folders/FolderTile';
 import { ShortcutActionsButton, ShortcutContextMenu } from '@/features/shortcuts/ShortcutActionsMenu';
 import { ShortcutTile } from '@/features/shortcuts/ShortcutTile';
@@ -38,9 +38,9 @@ import { revealHomeItem } from '@/platform/home-focus';
 const DRAG_DISTANCE = 8;
 
 const GRID_COLUMN_CLASSES: Record<LayoutConfig['columns'], string> = {
-  4: 'grid-cols-2 sm:grid-cols-4',
-  6: 'grid-cols-3 sm:grid-cols-4 md:grid-cols-6',
-  8: 'grid-cols-3 sm:grid-cols-5 md:grid-cols-8',
+  4: 'mx-auto max-w-[36rem] grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-5',
+  6: 'mx-auto max-w-[52rem] grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-6 sm:gap-x-4 sm:gap-y-5',
+  8: 'mx-auto grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5 md:grid-cols-8 sm:gap-x-3 sm:gap-y-5',
 };
 
 interface HomeGridProps {
@@ -193,7 +193,7 @@ export function HomeGrid(props: HomeGridProps) {
           <div
             data-home-grid
             data-grid-columns={props.columns}
-            className={cn('home-grid grid w-full gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5', GRID_COLUMN_CLASSES[props.columns])}
+            className={cn('home-grid grid w-full', GRID_COLUMN_CLASSES[props.columns])}
           >
             {tileIds.map((id) => {
               const folder = folderById.get(id);
@@ -211,12 +211,21 @@ export function HomeGrid(props: HomeGridProps) {
                       onRename={props.onRenameFolder}
                       onDelete={props.onDeleteFolder}
                     >
-                      <FolderTile
-                        folderId={folder.id}
-                        name={folder.name}
-                        variant="icon"
-                        onClick={() => props.onOpenFolder(folder.id)}
-                      />
+                      <div className="group/tile relative">
+                        <FolderTile
+                          folderId={folder.id}
+                          name={folder.name}
+                          variant="icon"
+                          onClick={() => props.onOpenFolder(folder.id)}
+                        />
+                        <FolderActionsButton
+                          folder={folder}
+                          onOpen={props.onOpenFolder}
+                          onRename={props.onRenameFolder}
+                          onDelete={props.onDeleteFolder}
+                          className="absolute top-0.5 right-0.5 opacity-0 transition-opacity group-hover/tile:opacity-100 focus-visible:opacity-100"
+                        />
+                      </div>
                     </FolderContextMenu>
                   </SortableTile>
                 );

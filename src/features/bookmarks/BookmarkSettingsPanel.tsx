@@ -165,18 +165,17 @@ function BookmarkSettingsPanelBody({ bookmarks }: { readonly bookmarks: Bookmark
           </FieldGroup>
         </SettingsSection>
 
-        <SettingsSection title="显示方式" description="两种模式都从整棵浏览器收藏夹树派生；没有来源选择。">
+        <SettingsSection title="显示方式" description="浏览器收藏夹收在右下角抽屉中，不占用主页版面。">
           <FieldGroup className="gap-3">
-            <SettingsChoiceField responsive label="主页模式" value={snapshot.mode} options={MODE_OPTIONS}
+            <SettingsChoiceField responsive label="抽屉模式" value={snapshot.mode} options={MODE_OPTIONS}
               onChange={(mode) => bookmarks.updateMode(mode)} />
             <p className="m-0 text-xs text-muted-foreground">
               {snapshot.mode === 'region'
-                ? '区域：固定标题「浏览器收藏夹」，按全部浏览器根与完整路径分组，根直属链接归入「未分类」。'
-                : '文件夹：主页显示全部浏览器根的直接子项，点击后逐层浏览，含面包屑与返回。'}
+                ? '区域：按全部浏览器根与完整路径分组平铺，根直属链接归入「未分类」。'
+                : '文件夹：展示全部浏览器根的直接子项，点击后逐层浏览，含面包屑与返回。'}
             </p>
             <FieldDescription>
-              区域顺序与显隐只在「布局」分区调整；这里不重复提供区域开关。布局隐藏只影响主页显示，
-              收藏夹仍会出现在搜索中（需开启下面的搜索开关）。
+              开启后可在右下角胶囊栏或画布右键菜单随时呼出收藏夹抽屉；开启下方开关后也可在主页搜索框直接检索。
             </FieldDescription>
             <SettingsSwitchField label="在搜索中显示浏览器收藏夹" checked={snapshot.showInSearch}
               onChange={(show) => bookmarks.updateSearch(show)} />

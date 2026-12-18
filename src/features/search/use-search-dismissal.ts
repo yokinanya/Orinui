@@ -18,6 +18,7 @@ export function useSearchDismissal(input: { readonly root: RefObject<HTMLFormEle
   useEffect(() => {
     const focus = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || editableTarget(event.target)) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       event.preventDefault();
       inputRef.current?.focus();
     };

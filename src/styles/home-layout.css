@@ -2,7 +2,7 @@
 .home-main-centered {
   align-items: center;
   justify-content: flex-start;
-  padding-top: clamp(3.5rem, 11vh, 7.5rem);
+  padding-top: clamp(4rem, 13vh, 8.5rem);
 }
 
 /* 纯赏图（Zen Mode）平滑淡出前景主舞台，不打断背景视频与动画。 */
